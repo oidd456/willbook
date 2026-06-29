@@ -12,8 +12,9 @@ A book discovery and journaling app that makes it easy for readers to find books
 4. **Collections view** — see books grouped by status
 
 Post-MVP:
-- **Page-level reading progress tracking** *(next up — designed, not yet built)*: log the page you're on for any `currently_reading` book, enabling a progress percentage using `books.page_count`. Designed as a separate `reading_progress` history table — see Data Model below.
-- **Per-book journal / notes** *(deferred)*: expected to become a natural extension of the `reading_progress` table (a richer note alongside a progress update), rather than a separate feature. Not the next thing.
+- **Page-level reading progress tracking** ✅ Built (Session 4)
+- **Book detail page** *(in progress — `feature/book-page`)*: dedicated page per shelf book showing cover, description (fetched from Google Books API), reading status, full progress history, and notes attached to progress updates. No new tables required — uses the existing `note` field on `reading_progress`.
+- **Standalone notes** *(deferred — Phase 2 of notes)*: notes without a required page update. Likely a separate `book_notes` table. Deliberately sequenced after the simpler attached-notes version ships so real usage informs the design.
 - Richer discovery features (recommendations, genres, ratings)
 
 ## Tech Stack
@@ -103,6 +104,12 @@ supabase/migration.sql  — full DB schema
 - Created `reading_progress` table in Supabase (history table — one row per update, not a single column on `books`) with RLS restricted to the owning user
 - Added `ReadingProgress` type to `lib/types.ts`; added `progressMap` state (`Record<string, number>`) to shelf page, populated by fetching all progress rows and reducing to latest-per-book in JS
 - `BookCard` now shows a controlled page number input + Update button for `currently_reading` books, plus a "Page X of Y (Z%)" display once progress exists; `handleProgressUpdate` inserts a new row and updates local state on success
+
+### Session 5
+- Planned `feature/book-page`: dedicated per-book detail page showing description (from Google Books API), reading status, full progress history, and notes attached to progress updates. Documented as Phase 2.6 in `LEARNING_PLAN.md`.
+- Built Step 1: new API route `app/api/books/[googleBooksId]/route.ts` — fetches a single book's detail from Google Books API (same proxy pattern as search route, keeps API key server-side). Returns `{ description }` only.
+- Session was primarily a learning session: covered destructuring (basic → function params → nested), TypeScript's role in function contracts, `NextRequest`/`NextResponse`, dynamic route segments, and the `export`-for-Next.js-discovery pattern. All documented in `docs/SYNTAX_NOTES.md` Topics 2–5.
+- **Next:** Step 2 — make `BookCard` clickable with a `<Link>` to `/shelf/[book.id]` (shelf variant only)
 
 ### Session 3
 - Fixed bug in `handleStatusChange` (`app/shelf/page.tsx`): now checks the error returned by Supabase `.update()` before patching local state. Previously a failed write would silently show the wrong status until the next page load. On error, a toast is now shown and local state is left unchanged.
