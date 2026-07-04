@@ -131,6 +131,30 @@ Checkpoint run against the `handleStatusChange` bug fix (Session 3). All three b
 
 ---
 
+## Phase 2.6 — Book detail page
+
+**Goal:** Build a dedicated per-book page that a user can open from their shelf, showing book info, description, reading status, progress history, and notes attached to progress updates.
+
+**Why this sits before Phase 3:** It's the next feature in the backlog, it exercises dynamic routes in practice for the first time (covered in theory in Phase 0.5), and it introduces no new concepts beyond what Phase 2.5 is already covering — so it reinforces rather than overloads.
+
+**New concepts introduced:**
+- Dynamic route segments in practice: `app/shelf/[bookId]/page.tsx` and `app/api/books/[googleBooksId]/route.ts`
+- `Link` from `next/link` for client-side navigation (vs a plain `<a>` tag)
+- Reading URL params inside a page component via the `params` prop
+
+**Build steps:**
+- [x] Step 1 — New API route `app/api/books/[googleBooksId]/route.ts`: fetches a single book's full detail (including description) from Google Books API
+- [x] Step 2 — Make `BookCard` clickable: wrap title in a `<Link>` to `/shelf/[book.id]` (shelf variant only)
+- [x] Step 3 — New page `app/shelf/[bookId]/page.tsx`: fetches book from Supabase + description from Step 1 API, renders detail view
+- [x] Step 4 — Progress history on detail page: fetch all `reading_progress` rows for this book, display as a log
+- [x] Step 5 — Notes on progress updates: add optional note textarea to the progress input; pass note through to `handleProgressUpdate` insert
+
+**Understanding checkpoint:** I can explain why `/shelf/[bookId]` is a separate file from `/shelf/page.tsx`, how `bookId` gets from the URL into the component, and why the description fetch goes through our own API route rather than calling Google Books directly from the browser.
+
+**Status:** ✅ Complete (2026-07-04)
+
+---
+
 ## Phase 3 — Production hygiene
 
 **Goal:** Address the unglamorous parts a demo skips but a real product needs.

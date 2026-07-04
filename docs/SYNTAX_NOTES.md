@@ -69,3 +69,180 @@ TypeScript-only import — stripped out before the code runs. Used for types tha
 import { createServerClient } from "@supabase/ssr";
 ```
 The `@supabase/` prefix is an npm organisation name — part of the package name, not a path shortcut. Unrelated to the `@/` project-root shortcut.
+
+---
+
+## Topic 2 — Destructuring
+
+**Covered:** 2026-06-29
+
+Destructuring is shorthand for pulling a value out of an object. It doesn't add new behaviour — it just saves you writing `thing.key` repeatedly.
+
+### Basic object destructuring
+```ts
+const person = { name: "Osh", age: 30 };
+
+// without destructuring
+const name = person.name;
+
+// with destructuring — identical result
+const { name } = person;
+```
+
+### Destructuring in a function parameter
+Instead of receiving the whole object and dotting into it:
+```ts
+function greet(person) {
+  console.log(person.name);
+}
+```
+You can destructure directly in the parameter:
+```ts
+function greet({ name }) {
+  console.log(name);
+}
+```
+Both are called the same way: `greet({ name: "Osh" })`. The second just skips the intermediate step.
+
+### Nested destructuring
+```ts
+const context = { params: { googleBooksId: "OL1234" } };
+
+// verbose
+const googleBooksId = context.params.googleBooksId;
+
+// two-step destructure
+const { params } = context;
+const { googleBooksId } = params;
+
+// collapsed — note: params does NOT become a variable here
+const { params: { googleBooksId } } = context;
+```
+
+### Destructuring + TypeScript type side by side
+The destructuring and the type annotation sit next to each other in the parameter — they look like one thing but are two:
+```ts
+function GET(_req: NextRequest, { params }: { params: { googleBooksId: string } })
+//                              ^^^^^^^^   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+//                              destructuring    TypeScript type for that parameter
+```
+
+---
+
+## Topic 3 — How functions know what they're receiving (TypeScript's role)
+
+**Covered:** 2026-06-29
+
+A function doesn't verify what gets passed in — **you tell it what to expect via a type, and TypeScript enforces that at write-time.**
+
+### Without TypeScript
+JavaScript will accept anything, silently:
+```ts
+function greet({ name }) {
+  console.log(name);
+}
+greet({ age: 30 });   // no error thrown — name is just undefined
+```
+
+### With TypeScript
+The type annotation is the contract. TypeScript checks every caller before the code runs:
+```ts
+function greet({ name }: { name: string }) {
+  console.log(name);
+}
+greet({ age: 30 });   // ❌ TypeScript error caught at write-time
+greet({ name: "Osh" }); // ✅
+```
+
+**Mental model:** the function signature is a job description. The caller's responsibility is to pass the right thing. TypeScript is the hiring manager who checks before anyone gets through the door.
+
+---
+
+## Topic 4 — `NextRequest` and `NextResponse`
+
+**Covered:** 2026-06-29
+
+Next.js-specific objects for working with HTTP inside route handlers. Imported from `"next/server"` (server-only — never runs in the browser).
+
+```ts
+import { NextRequest, NextResponse } from "next/server";
+```
+
+### `NextRequest` — the incoming request
+Everything the browser sent to your server:
+```ts
+req.nextUrl.searchParams.get("q")  // read a query string: /api/search?q=dune
+req.method                          // "GET", "POST", etc.
+await req.json()                    // parse a JSON body (POST requests)
+```
+
+### `NextResponse` — the outgoing response
+What your server sends back:
+```ts
+NextResponse.json({ error: "Not found" }, { status: 404 })  // JSON body + status code
+NextResponse.json(items)                                      // JSON body + default 200
+```
+
+**Mental model:** `NextRequest` = the parcel arriving. `NextResponse` = the reply you send back.
+
+---
+
+## Topic 5 — Dynamic route segments and the `params` argument
+
+**Covered:** 2026-06-29
+
+### Folder = URL (recap)
+Next.js maps folder paths to URLs. Square brackets mark a variable segment:
+
+| Folder | URL it matches |
+|---|---|
+| `app/api/books/search/` | `/api/books/search` (fixed) |
+| `app/api/books/[googleBooksId]/` | `/api/books/anything` (variable) |
+
+The name inside the brackets is yours to choose — it becomes the key name in `params`.
+
+### How `params` gets to your route handler
+When a request hits `/api/books/OL1234`, Next.js calls your handler and passes the dynamic segment as `params`. In **Next.js 15+**, `params` is a **Promise** — you have to `await` it before reading from it:
+```ts
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ googleBooksId: string }> }
+) {
+  const { googleBooksId } = await params;  // "OL1234"
+}
+```
+The `Promise<{ googleBooksId: string }>` type just means "this object will arrive asynchronously." `await params` unwraps it — same idea as `await`-ing a Supabase call or a `fetch()`.
+
+> **Breaking change note:** older Next.js (≤14) passed `params` as a plain object, so you'd read it without `await`. If you see code that does `const { googleBooksId } = params` without an `await`, it was written for Next.js 14 or earlier and will fail a TypeScript check in Next.js 15+.
+
+### `params` in page components vs. route handlers
+The same `Promise<params>` rule applies to **page components**, but the pattern differs depending on whether the component is a server or client component:
+
+**Server component** — `params` is a prop, you `await` it directly:
+```ts
+export default async function BookDetailPage(
+  { params }: { params: Promise<{ bookId: string }> }
+) {
+  const { bookId } = await params;
+}
+```
+
+**Client component** — use the `useParams()` hook from `next/navigation` instead. It handles the async internals for you and returns the values synchronously:
+```ts
+import { useParams } from "next/navigation";
+
+export default function BookDetailPage() {
+  const params = useParams();
+  const bookId = params.bookId as string;
+}
+```
+`useParams()` is a React hook (same rules as `useState` — called at the top of the component, not inside conditions or loops).
+
+### The `_` prefix convention
+When a function argument is required by the signature but unused in the body, prefix with `_`. It signals "I know this is here, I'm deliberately not using it" — and suppresses TypeScript's unused-variable warning.
+```ts
+_req   // "I have to accept this, but I don't need it"
+```
+
+### `export` in route handlers — discovery, not sharing
+`export` here isn't for other files in your project to import. Next.js scans route files and looks for exported functions named `GET`, `POST`, etc. to know which handler to call. Nobody in your codebase will ever `import { GET }` from a route file — Next.js is the sole consumer.
