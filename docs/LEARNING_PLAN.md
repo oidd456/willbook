@@ -144,14 +144,14 @@ Checkpoint run against the `handleStatusChange` bug fix (Session 3). All three b
 
 **Build steps:**
 - [x] Step 1 — New API route `app/api/books/[googleBooksId]/route.ts`: fetches a single book's full detail (including description) from Google Books API
-- [ ] Step 2 — Make `BookCard` clickable: wrap title in a `<Link>` to `/shelf/[book.id]` (shelf variant only)
-- [ ] Step 3 — New page `app/shelf/[bookId]/page.tsx`: fetches book from Supabase + description from Step 1 API, renders detail view
-- [ ] Step 4 — Progress history on detail page: fetch all `reading_progress` rows for this book, display as a log
-- [ ] Step 5 — Notes on progress updates: add optional note textarea to the progress input; pass note through to `handleProgressUpdate` insert
+- [x] Step 2 — Make `BookCard` clickable: wrap title in a `<Link>` to `/shelf/[book.id]` (shelf variant only)
+- [x] Step 3 — New page `app/shelf/[bookId]/page.tsx`: fetches book from Supabase + description from Step 1 API, renders detail view
+- [x] Step 4 — Progress history on detail page: fetch all `reading_progress` rows for this book, display as a log
+- [x] Step 5 — Notes on progress updates: add optional note textarea to the progress input; pass note through to `handleProgressUpdate` insert
 
 **Understanding checkpoint:** I can explain why `/shelf/[bookId]` is a separate file from `/shelf/page.tsx`, how `bookId` gets from the URL into the component, and why the description fetch goes through our own API route rather than calling Google Books directly from the browser.
 
-**Status:** 🔵 In progress
+**Status:** ✅ Complete (2026-07-04)
 
 ---
 

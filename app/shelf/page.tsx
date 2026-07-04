@@ -97,21 +97,6 @@ export default function BookShelfPage() {
     setShelf((prev) => prev.map((b) => (b.id === bookId ? { ...b, status } : b)));
   }
 
-  async function handleProgressUpdate(bookId: string, page: number) {
-    if (!userId) return;
-    const { error } = await supabase.from("reading_progress").insert({
-      book_id: bookId,
-      user_id: userId,
-      page,
-    });
-    if (error) {
-      setToast("Failed to update progress — please try again");
-      return;
-    }
-    setProgressMap((prev) => ({ ...prev, [bookId]: page }));
-    setToast("Progress updated");
-  }
-
   async function handleSignOut() {
     await supabase.auth.signOut();
     router.push("/login");
@@ -148,7 +133,7 @@ export default function BookShelfPage() {
         onAdd={handleAdd}
       />
 
-      <MyShelf books={shelf} onStatusChange={handleStatusChange} progressMap={progressMap} onProgressUpdate={handleProgressUpdate} />
+      <MyShelf books={shelf} onStatusChange={handleStatusChange} progressMap={progressMap} />
 
       {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
     </main>

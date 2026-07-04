@@ -7,12 +7,11 @@ interface MyShelfProps {
   books: Book[];
   onStatusChange: (bookId: string, status: ReadingStatus) => void;
   progressMap: Record<string, number>;
-  onProgressUpdate: (bookId: string, page: number) => void;
 }
 
 const SECTION_ORDER: ReadingStatus[] = ['currently_reading', 'to_read', 'read'];
 
-export function MyShelf({ books, onStatusChange, progressMap, onProgressUpdate }: MyShelfProps) {
+export function MyShelf({ books, onStatusChange, progressMap }: MyShelfProps) {
   if (books.length === 0) {
     return (
       <section>
@@ -47,10 +46,10 @@ export function MyShelf({ books, onStatusChange, progressMap, onProgressUpdate }
                     cover_url: book.cover_url,
                     page_count: book.page_count,
                   }}
+                  shelfId={book.id}
                   status={book.status}
                   onStatusChange={(s) => onStatusChange(book.id, s)}
                   currentPage={progressMap[book.id]}
-                  onProgressUpdate={(page) => onProgressUpdate(book.id, page)}
                 />
               ))}
             </div>

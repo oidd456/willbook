@@ -202,19 +202,41 @@ Next.js maps folder paths to URLs. Square brackets mark a variable segment:
 The name inside the brackets is yours to choose — it becomes the key name in `params`.
 
 ### How `params` gets to your route handler
-When a request hits `/api/books/OL1234`, Next.js calls your handler like this under the hood:
-```ts
-GET(theRequest, { params: { googleBooksId: "OL1234" } })
-```
-It builds the second argument itself, extracting the value from the URL. You receive it via destructuring:
+When a request hits `/api/books/OL1234`, Next.js calls your handler and passes the dynamic segment as `params`. In **Next.js 15+**, `params` is a **Promise** — you have to `await` it before reading from it:
 ```ts
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { googleBooksId: string } }
+  { params }: { params: Promise<{ googleBooksId: string }> }
 ) {
-  const { googleBooksId } = params;  // "OL1234"
+  const { googleBooksId } = await params;  // "OL1234"
 }
 ```
+The `Promise<{ googleBooksId: string }>` type just means "this object will arrive asynchronously." `await params` unwraps it — same idea as `await`-ing a Supabase call or a `fetch()`.
+
+> **Breaking change note:** older Next.js (≤14) passed `params` as a plain object, so you'd read it without `await`. If you see code that does `const { googleBooksId } = params` without an `await`, it was written for Next.js 14 or earlier and will fail a TypeScript check in Next.js 15+.
+
+### `params` in page components vs. route handlers
+The same `Promise<params>` rule applies to **page components**, but the pattern differs depending on whether the component is a server or client component:
+
+**Server component** — `params` is a prop, you `await` it directly:
+```ts
+export default async function BookDetailPage(
+  { params }: { params: Promise<{ bookId: string }> }
+) {
+  const { bookId } = await params;
+}
+```
+
+**Client component** — use the `useParams()` hook from `next/navigation` instead. It handles the async internals for you and returns the values synchronously:
+```ts
+import { useParams } from "next/navigation";
+
+export default function BookDetailPage() {
+  const params = useParams();
+  const bookId = params.bookId as string;
+}
+```
+`useParams()` is a React hook (same rules as `useState` — called at the top of the component, not inside conditions or loops).
 
 ### The `_` prefix convention
 When a function argument is required by the signature but unused in the body, prefix with `_`. It signals "I know this is here, I'm deliberately not using it" — and suppresses TypeScript's unused-variable warning.
