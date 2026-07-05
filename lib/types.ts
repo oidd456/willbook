@@ -43,4 +43,5 @@ export interface SearchResult {
   author: string;
   cover_url: string | null;
   page_count: number | null;
+  ratings_count: number | null;
 }

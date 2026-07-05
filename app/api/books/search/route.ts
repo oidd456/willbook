@@ -25,7 +25,10 @@ export async function GET(req: NextRequest) {
     author: (v.volumeInfo.authors ?? []).join(", ") || "Unknown author",
     cover_url: v.volumeInfo.imageLinks?.thumbnail ?? null,
     page_count: v.volumeInfo.pageCount ?? null,
+    ratings_count: v.volumeInfo.ratingsCount ?? null,
   }));
+
+  items.sort((a, b) => (b.ratings_count ?? 0) - (a.ratings_count ?? 0));
 
   return NextResponse.json(items);
 }
