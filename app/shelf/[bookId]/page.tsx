@@ -8,6 +8,33 @@ import { supabase } from "@/lib/supabase";
 import { Book, ReadingProgress, STATUS_LABELS } from "@/lib/types";
 import { Toast } from "@/components/Toast";
 
+function getFinishEstimate(progress: ReadingProgress[], pageCount: number | null): string | null {
+  if (!pageCount || progress.length < 2) return null;
+
+  const sorted = [...progress].sort(
+    (a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime()
+  );
+
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const pagesRead = last.page - first.page;
+  const msElapsed = new Date(last.logged_at).getTime() - new Date(first.logged_at).getTime();
+  const daysElapsed = msElapsed / (1000 * 60 * 60 * 24);
+
+  if (pagesRead <= 0 || daysElapsed <= 0) return null;
+
+  const pagesPerDay = pagesRead / daysElapsed;
+  const pagesRemaining = pageCount - last.page;
+  if (pagesRemaining <= 0) return null;
+
+  const daysLeft = Math.ceil(pagesRemaining / pagesPerDay);
+  const finishDate = new Date();
+  finishDate.setDate(finishDate.getDate() + daysLeft);
+  const dateStr = finishDate.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+
+  return `At your current pace (~${Math.round(pagesPerDay)} pages/day), you'll finish in ~${daysLeft} day${daysLeft === 1 ? "" : "s"} — around ${dateStr}.`;
+}
+
 export default function BookDetailPage() {
   const params = useParams();
   const bookId = params.bookId as string;
@@ -129,6 +156,11 @@ export default function BookDetailPage() {
             <p className="text-sm text-gray-500">
               Last update: page {progress[0].page}
               {book.page_count && ` — ${Math.round((progress[0].page / book.page_count) * 100)}%`}
+            </p>
+          )}
+          {getFinishEstimate(progress, book.page_count) && (
+            <p className="text-sm text-indigo-600">
+              {getFinishEstimate(progress, book.page_count)}
             </p>
           )}
           <div className="flex gap-2">
