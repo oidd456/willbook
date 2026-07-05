@@ -10,7 +10,7 @@ import { MyShelf } from "@/components/MyShelf";
 import { Discover } from "@/components/Discover";
 import { Toast } from "@/components/Toast";
 
-type Tab = "shelf" | "discover";
+type Tab = "shelf" | "search" | "discover";
 
 export default function BookShelfPage() {
   const router = useRouter();
@@ -139,26 +139,17 @@ export default function BookShelfPage() {
         <div className="flex items-center gap-6">
           <h1 className="text-2xl font-bold">willbook</h1>
           <div className="flex gap-1">
-            <button
-              onClick={() => setActiveTab("shelf")}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                activeTab === "shelf"
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              My Shelf
-            </button>
-            <button
-              onClick={() => setActiveTab("discover")}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                activeTab === "discover"
-                  ? "bg-gray-900 text-white"
-                  : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              Discover
-            </button>
+            {(["shelf", "search", "discover"] as Tab[]).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                  activeTab === tab ? "bg-gray-900 text-white" : "text-gray-500 hover:text-gray-900"
+                }`}
+              >
+                {tab === "shelf" ? "My Shelf" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+              </button>
+            ))}
           </div>
         </div>
         <button
@@ -170,6 +161,10 @@ export default function BookShelfPage() {
       </div>
 
       {activeTab === "shelf" && (
+        <MyShelf books={shelf} onStatusChange={handleStatusChange} progressMap={progressMap} />
+      )}
+
+      {activeTab === "search" && (
         <>
           <div className="flex items-center gap-3">
             <SearchBar onSearch={handleSearch} loading={searching} />
@@ -182,15 +177,12 @@ export default function BookShelfPage() {
               </button>
             )}
           </div>
-
           <SearchResults
             results={searchResults}
             savedIds={savedIds}
             addingId={addingId}
             onAdd={handleAdd}
           />
-
-          <MyShelf books={shelf} onStatusChange={handleStatusChange} progressMap={progressMap} />
         </>
       )}
 
