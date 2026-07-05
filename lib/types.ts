@@ -14,6 +14,7 @@ export interface Book {
   author: string;
   cover_url: string | null;
   page_count: number | null;
+  isbn13: string | null;
   added_at: string;
   status: ReadingStatus;
 }
@@ -43,4 +44,5 @@ export interface SearchResult {
   author: string;
   cover_url: string | null;
   page_count: number | null;
+  ratings_count: number | null;
 }
