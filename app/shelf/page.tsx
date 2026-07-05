@@ -9,8 +9,11 @@ import { SearchResults } from "@/components/SearchResults";
 import { MyShelf } from "@/components/MyShelf";
 import { Toast } from "@/components/Toast";
 
+type Tab = "shelf" | "search";
+
 export default function BookShelfPage() {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<Tab>("shelf");
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
 
@@ -105,7 +108,27 @@ export default function BookShelfPage() {
   return (
     <main className="max-w-5xl mx-auto px-4 py-10 flex flex-col gap-10">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">My Book Shelf</h1>
+        <div className="flex items-center gap-6">
+          <h1 className="text-2xl font-bold">willbook</h1>
+          <div className="flex gap-1">
+            <button
+              onClick={() => setActiveTab("shelf")}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                activeTab === "shelf" ? "bg-gray-900 text-white" : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              My Shelf
+            </button>
+            <button
+              onClick={() => setActiveTab("search")}
+              className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                activeTab === "search" ? "bg-gray-900 text-white" : "text-gray-500 hover:text-gray-900"
+              }`}
+            >
+              Search
+            </button>
+          </div>
+        </div>
         <button
           onClick={handleSignOut}
           className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
@@ -114,26 +137,31 @@ export default function BookShelfPage() {
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
-        <SearchBar onSearch={handleSearch} loading={searching} />
-        {searchResults.length > 0 && (
-          <button
-            onClick={() => setSearchResults([])}
-            className="text-sm text-gray-500 hover:text-gray-900 transition-colors whitespace-nowrap"
-          >
-            Clear results
-          </button>
-        )}
-      </div>
+      {activeTab === "shelf" && (
+        <MyShelf books={shelf} onStatusChange={handleStatusChange} progressMap={progressMap} />
+      )}
 
-      <SearchResults
-        results={searchResults}
-        savedIds={savedIds}
-        addingId={addingId}
-        onAdd={handleAdd}
-      />
-
-      <MyShelf books={shelf} onStatusChange={handleStatusChange} progressMap={progressMap} />
+      {activeTab === "search" && (
+        <>
+          <div className="flex items-center gap-3">
+            <SearchBar onSearch={handleSearch} loading={searching} />
+            {searchResults.length > 0 && (
+              <button
+                onClick={() => setSearchResults([])}
+                className="text-sm text-gray-500 hover:text-gray-900 transition-colors whitespace-nowrap"
+              >
+                Clear results
+              </button>
+            )}
+          </div>
+          <SearchResults
+            results={searchResults}
+            savedIds={savedIds}
+            addingId={addingId}
+            onAdd={handleAdd}
+          />
+        </>
+      )}
 
       {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
     </main>
