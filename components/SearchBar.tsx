@@ -75,7 +75,7 @@ export function SearchBar({ onSearch, loading }: SearchBarProps) {
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative flex-1">
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
           type="text"

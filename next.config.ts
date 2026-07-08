@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
         protocol: "http",
         hostname: "books.google.com",
       },
+      {
+        protocol: "https",
+        hostname: "static01.nyt.com",
+      },
     ],
   },
 };
