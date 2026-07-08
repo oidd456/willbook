@@ -14,6 +14,19 @@
 
 ---
 
+## Competency framework (added Session 9)
+
+**Why this exists:** early checkpoints tested whether I could *explain* a design choice after seeing the finished code — recognition, not recall. That's necessary but not sufficient; it doesn't reliably build the ability to produce or independently audit code later. This section recalibrates what "understanding" means going forward.
+
+**The three tiers, and where effort goes:**
+1. **Read/reason fluency (the floor, applies to everything)** — for any code shown to me, I can explain what it does and why, and predict what changes if a piece is altered. This does *not* require blank-page recall of exact syntax (e.g. I don't need to memorize that `params` is a `Promise` in Next 15+ — I need to recognize it and know what `await` does there when I see it).
+2. **Active production (for small, high-frequency patterns)** — conditionals, ternaries, ordinary `useState`/`useEffect` shapes, basic function signatures: things that recur constantly across the codebase. For these, I attempt writing the actual snippet myself, from a description of the requirement, *before* Claude shows the real implementation — even if my attempt is wrong. Typing it is what cements it; reading it a fifth time doesn't.
+3. **Design judgment (the main event)** — data model tradeoffs, "store vs. fetch live," "why a history table not a column," failure-mode reasoning, security/RLS implications. This is where most session time should go, because it's the layer AI doesn't substitute for: it's exactly the judgment needed to verify AI-written code is actually right, not just plausible-looking.
+
+**Practical effect on how sessions run:** most implementation code is still written by Claude — that's the speed lever for shipping Willbook features. But at design decision points I engage before being shown the answer, and for Tier 2 patterns I write the snippet first. Concepts already "covered" get re-tested cold in later sessions rather than assumed permanent once checked off.
+
+---
+
 ## Phase 0 — Make the invisible visible
 
 **Goal:** Understand the existing codebase before extending it. You can't be intentional about a system you can't picture.

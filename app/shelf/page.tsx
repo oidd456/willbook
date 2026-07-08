@@ -45,7 +45,13 @@ export default function BookShelfPage() {
     if (data) {
       setShelf(data as Book[]);
       setSavedIds(new Set(data.map((b: Book) => b.google_books_id)));
-      setSavedIsbns(new Set(data.map((b: Book) => b.isbn13).filter(Boolean)));
+      setSavedIsbns(
+        new Set(
+          data
+            .map((b: Book) => b.isbn13)
+            .filter((isbn: string | null): isbn is string => isbn !== null)
+        )
+      );
     }
 
     const { data: progressData } = await supabase
