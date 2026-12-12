@@ -1,207 +1,165 @@
-# Willbook — Learning & Build Plan
+# Willbook — Learning Plan (v2, restarted 2026-12-12)
 
-**Purpose:** This document tracks the deliberate process of turning Willbook from a working demo into a product I actually understand, one phase at a time. Update the checkboxes and notes as phases complete — this is a living doc, not a one-time spec.
-
-**Context:** I built the initial version of Willbook quickly with Claude Code to test whether I could stand up a UI + database app. It works (auth, a Postgres database with row-level security, a Google Books API integration, a working reading-status workflow), but I don't yet understand *why* it works. This plan exists so that every future feature is also a learning unit, not just a shipped diff.
+> v1 (June–July 2026, Phases 0–2.6) is archived at `docs/archive/LEARNING_PLAN_v1.md`. Its hard-won lessons are carried forward at the bottom of this file.
 
 ---
 
-## How to use this doc
+## ▶ Start here (update at the end of every session)
 
-- Each phase has a **build output** (what gets shipped) and a **understanding checkpoint** (a test of whether I could explain it to someone else).
-- Don't move to the next phase until the checkpoint is genuinely true, not just checked off.
-- `docs/PROJECT.md` stays the source of truth for *what the app does*. This doc is the source of truth for *how I'm learning to build it*.
+**Where we are:** Phase A (Re-entry), session A1 not yet started.
+**Last session:** 2026-12-12: restart planning. Wrote this v2 plan.
+**Next session:** A1, Setup and audit (see Phase A).
+**Open questions for Osh:** none.
 
----
-
-## Competency framework (added Session 9)
-
-**Why this exists:** early checkpoints tested whether I could *explain* a design choice after seeing the finished code — recognition, not recall. That's necessary but not sufficient; it doesn't reliably build the ability to produce or independently audit code later. This section recalibrates what "understanding" means going forward.
-
-**The three tiers, and where effort goes:**
-1. **Read/reason fluency (the floor, applies to everything)** — for any code shown to me, I can explain what it does and why, and predict what changes if a piece is altered. This does *not* require blank-page recall of exact syntax (e.g. I don't need to memorize that `params` is a `Promise` in Next 15+ — I need to recognize it and know what `await` does there when I see it).
-2. **Active production (for small, high-frequency patterns)** — conditionals, ternaries, ordinary `useState`/`useEffect` shapes, basic function signatures: things that recur constantly across the codebase. For these, I attempt writing the actual snippet myself, from a description of the requirement, *before* Claude shows the real implementation — even if my attempt is wrong. Typing it is what cements it; reading it a fifth time doesn't.
-3. **Design judgment (the main event)** — data model tradeoffs, "store vs. fetch live," "why a history table not a column," failure-mode reasoning, security/RLS implications. This is where most session time should go, because it's the layer AI doesn't substitute for: it's exactly the judgment needed to verify AI-written code is actually right, not just plausible-looking.
-
-**Practical effect on how sessions run:** most implementation code is still written by Claude — that's the speed lever for shipping Willbook features. But at design decision points I engage before being shown the answer, and for Tier 2 patterns I write the snippet first. Concepts already "covered" get re-tested cold in later sessions rather than assumed permanent once checked off.
+*If you've been away for a while, read only this box and the Phase you're in. Nothing else is needed to restart.*
 
 ---
 
-## Phase 0 — Make the invisible visible
+## 1. The goal
 
-**Goal:** Understand the existing codebase before extending it. You can't be intentional about a system you can't picture.
+**End goal:** be able to build, ship and maintain production-ready web (and later mobile) apps on my own, with AI as my engineering partner, for real users, securely.
 
-**Build output:** A new `docs/HOW_IT_WORKS.md` — a plain-English mental model of the existing repo, written in my own words (with Claude's help), covering:
-- What each top-level file/folder does and why it exists
-- How a request flows through the app (e.g., what happens between clicking "sign in" and landing on `/shelf`)
-- What Supabase Row Level Security (RLS) is doing and why it matters even though the frontend also checks auth
-- Plain-language analogies for the non-obvious pieces (e.g., middleware as a "bouncer", RLS as the database's own bouncer)
+**What "able to" means:** not writing everything from a blank page. It means I can:
+- **direct**: write a clear spec and judge whether a proposed design is right;
+- **verify**: read AI-written code, predict what it does, and catch when it's wrong, especially around security and data;
+- **maintain**: come back after months, find my way around, and fix what breaks.
 
-**Understanding checkpoint:** I can explain, without looking at the code, what `middleware.ts`, `lib/supabase.ts`, and the RLS policies each do and why all three exist separately instead of just one of them.
-
-**Status:** ✅ Complete (2026-06-20)
-
-Walked the full request-flow spine with Claude in five slices: (A) login → magic link → callback → middleware → RLS, (B) shelf rendering and the data-down/actions-up pattern, (C) search proxy + the adapter pattern for external API shapes, (D) status changes and optimistic updates, (E) full synthesis. Checkpoint passed cold: traced the status-dropdown click hop-by-hop (BookCard → MyShelf → page.tsx → Supabase) from memory, no code in front of me.
+**How this plan gets there:** a fixed **concept map** (section 3) says *what* I need to learn. WillBook decides the *order*, because each phase gives a real reason to learn the next concept. Every phase ends in a checkpoint I pass **without AI**.
 
 ---
 
-## Phase 0.5 — File architecture and JS/TSX literacy
+## 2. How Claude works with me: two roles
 
-**Goal:** Close a gap surfaced after Phase 0's checkpoint: I can trace *what happens* (request flow, data down/actions up) but not yet *why the code is shaped the way it is* — neither the file/folder conventions Next.js imposes, nor the JavaScript/TSX syntax those files are written in. This phase exists because behavior-tracing and syntax/structure literacy turned out to be genuinely separate kinds of understanding, not the same skill at different zoom levels.
+Claude is both my **teacher** and my **partner engineer**. The detailed rules live in `AGENTS.md` (loaded automatically every session). In short:
 
-**Why this sits between Phase 0 and Phase 1, not folded into either:** Phase 0 was deliberately about behavior, not syntax — that trade-off was made on purpose but left a real gap. Phase 1 assumes I can read a diff and follow Claude Code's reasoning; that's not realistic yet without this.
+- **When the two roles conflict, teaching wins.** Shipping faster with code I can't explain is a net loss for this project.
+- **The exception is anything marked *Delegate*** on the concept map. For those, Claude just builds it and tells me in one line what it did.
+- Claude **tells me which area of the map we're on** at the start of each session, so I never lose my place.
 
-**Approach:** Combined, not sequential — file architecture and JS/TSX syntax explained together, inline, anchored to real code already in the repo (not generic tutorials). Slower pace than Phase 0. Revisit the same files from Phase 0's slices, but this time stopping on syntax (`useState`, `async/await`, destructuring, `?.`/`??`, TSX itself) and structural conventions (what makes a file a "page" vs "component" vs "route handler", what `"use client"` means and why it's only on some files, what the App Router actually is) as they appear, rather than narrating behavior past them.
+### Three questions for every piece of code
+If I can't answer all three, we stop and fix that before moving on.
+1. **Where does this run?** Browser, Next.js server, proxy, or Supabase/Postgres.
+2. **Who can see or call it?** Anyone on the internet, logged-in users, only the owner, only the server.
+3. **What does it trust?** Which inputs it takes on faith, and who checks them.
 
-**Build output:** A `docs/SYNTAX_NOTES.md` (or a section in `HOW_IT_WORKS.md`) — a running glossary of JS/TSX patterns encountered, in plain language, with the actual line from this repo as the example. Grows over time rather than being written once.
-
-**Understanding checkpoint:** Given a small unfamiliar snippet from this repo's style (not memorized, genuinely new), I can read it aloud line by line and explain what each piece does — not just what the function accomplishes overall.
-
-**Status:** ✅ Complete (2026-06-21)
-
-Covered: `lib/supabase.ts` line by line; full `app/shelf/page.tsx` — `useState`/`useEffect`/`useCallback` chain (including the "build vs. call" distinction and async ordering), JSX fundamentals (`{ }`, `&&`/`||` conditional rendering, `.map()`, `key`, the `0`-is-falsy gotcha), and the plain `async function` handlers (`async`/`await`, `try`/`finally`, object destructuring, template literals, the spread operator, the ternary, the functional setter form). File/folder architecture: `app/` folder-path-equals-URL-path routing, dynamic `[segment]` routes, `page.tsx` vs `route.ts`, why `middleware.ts` sits at the project root, and why `components/`/`lib/` are convention-only (no special meaning to Next.js).
-
-Mid-phase finding: a stacked-operator snippet (`raw?.trim() ?? ""`) initially broke down — not a reasoning failure, but a missing contrastive vocabulary for `?:` / `?.` / `??` / `!`, which look related but aren't. Built a dedicated reference table (now at the top of `SYNTAX_NOTES.md`) grouping these by resemblance rather than encounter order. Retried the same snippet afterward and read it correctly end to end, including catching a self-correction on `??`'s semantics.
-
-**Lesson for future phases:** when several new, visually-similar operators get introduced across separate moments rather than side by side, plan a deliberate contrastive recap before relying on them in combination — don't assume isolated correct usage means the symbols are securely distinguished from each other yet.
-
----
-
-## Phase 1 — Working agreement with Claude Code
-
-**Goal:** Make "explain as you build" the *default* behavior of every Claude Code session, not something I have to remember to ask for each time.
-
-**Build output:** Updated `AGENTS.md` with rules that:
-- Require Claude Code to state its approach and reasoning in plain language *before* implementing a non-trivial change
-- Require a short Build Log entry appended to `docs/PROJECT.md` after each session (already informally happening — formalize it)
-- Require new concepts/patterns/libraries to be flagged explicitly when first introduced, with a one-line explanation
-- Bias toward boring, explainable solutions over clever ones, given the explicit goal of learning while building
-
-**Understanding checkpoint:** I run one small change through Claude Code and the session unprompted (a) explains its approach first, (b) flags anything new, and (c) updates the Build Log — without me asking.
-
-**Status:** ✅ Complete (2026-06-21)
-
-`AGENTS.md` updated with a `learning-mode-rules` block: explain-before-coding, calibrate against `LEARNING_PLAN.md`/`SYNTAX_NOTES.md`, prefer boring/explainable solutions, flag new syntax *and* new combinations of familiar syntax (direct lesson from the Phase 0.5 `?.`/`??` stumble), don't silently introduce new libraries, Build Log entries after non-trivial changes, flag (don't auto-edit) `HOW_IT_WORKS.md` staleness, and don't silently fix drive-by bugs — flag and ask first. A "non-trivial" carve-out excludes mechanical changes (typos, formatting, styling-only tweaks) from the ceremony.
-
-Checkpoint run against the `handleStatusChange` bug fix (Session 3). All three behaviors fired unprompted: (a) approach explained in plain language before any code was written, including why this solution mirrors `handleAdd`'s existing pattern; (b) new-syntax flag correctly fired as a negative — explicitly noted nothing new was introduced rather than staying silent; (c) Build Log entry appended to `docs/PROJECT.md` without being asked. Checkpoint passes.
+### Depth levels: how deep to go on each area
+- **Own**: I can explain it cold, make the design decision myself, and spot AI mistakes in it. For anything where a mistake is dangerous or expensive.
+- **Understand**: I can read it fluently, predict changes, and write small common patterns myself. Claude writes most of it.
+- **Delegate**: I know what it's for and where it lives. Claude builds it; I don't study the details.
 
 ---
 
-## Phase 2 — Re-scope the next feature as a learning unit
+## 3. The concept map (the curriculum)
 
-**Goal:** Establish the repeatable loop for every feature from here on: design → build → read → integrate.
+Status key: ⬜ not started · 🟡 seen before, needs a cold re-test · 🟢 passed cold (date) · 🔵 in progress
 
-**Candidate feature:** Page-level reading progress tracking (re-scoped from journal/notes — see `docs/PROJECT.md` Post-MVP section for reasoning). Data model designed in a separate planning session; build is the next step.
+Everything I covered in v1 starts at 🟡, because months have passed. It moves to 🟢 only after a cold re-test, not a recognition check.
 
-**The loop (repeat for every feature going forward):**
-1. **Design on paper first** — sketch the data model (new table? new columns? new RLS policy?) and the user flow, before any code is written. This is where I get to push back, ask "why this shape and not another," and build the muscle of thinking in data models.
-2. **Build** — Claude Code implements it, following the Phase 1 working agreement.
-3. **Read the diff together** — before merging, walk through what changed and why.
-4. **Explain it back** — I summarize, in my own words, what the feature does end-to-end. If I can't, that's a signal to slow down, not skip ahead.
-5. **Update the mental model doc** — add any new concept introduced to `docs/HOW_IT_WORKS.md`.
+| # | Area | Depth | I can... | Where WillBook teaches it | Status |
+|---|---|---|---|---|---|
+| 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🟡 |
+| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A, every file | 🟡 (topics 1–5 in `SYNTAX_NOTES.md`; async not yet) |
+| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🟡 |
+| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🟡 (routing); ⬜ (client/server boundary) |
+| 5 | Data and SQL/Postgres | Own | Model tables, write migrations, explain why the schema is shaped how it is | Phase A flow 3, Phase B | 🟡 (strong background; migrations ⬜) |
+| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🟡 |
+| 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🟡 explained, never proven |
+| 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | ⬜ |
+| 9 | Git, deploys and environments | Own | Branch → PR → merge; trace `git push` → live app; separate dev/prod; roll back | Phase C | 🟡 (git basics); ⬜ (deploys) |
+| 10 | Testing and CI | Understand | Write one test that would catch a real break; explain what CI runs and why | Phase D | ⬜ |
+| 11 | Observability | Understand | Find out *why* something broke in production (error tracking, logs) | Phase D | ⬜ |
+| 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase F | ⬜ |
+| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 |
 
-**Understanding checkpoint:** For the progress tracking feature specifically, I can explain the data model decisions made (why a history table and not a column on `books`, why `user_id` is duplicated, why page-based and not chapter-based) and the MVP display approach (latest-per-book in application code, not SQL).
-
-**Build steps:**
-- [ ] Step 1 — Database migration: create `reading_progress` table + RLS in Supabase
-- [x] Step 2 — Type definitions: add `ReadingProgress` type to `lib/types.ts`
-- [x] Step 3 — Fetch progress data in `app/shelf/page.tsx`; compute latest-page-per-book in JS
-- [x] Step 4 — Add `progressMap` state (`Record<string, number>`) to shelf page
-- [x] Step 5 — Pass progress down through `MyShelf` → `BookCard` as props
-- [x] Step 6 — Progress UI on `BookCard`: controlled page input + Update button + "X of Y (Z%)" display
-- [x] Step 7 — `handleProgressUpdate` handler: insert new row, update local state on success
-
-**Status:** ✅ Complete (2026-06-22)
+*Styling (Tailwind/CSS), config files and boilerplate are **Delegate** throughout.*
 
 ---
 
-## Phase 2.5 — Language and abstraction foundations
+## 4. Phases
 
-**Goal:** Build genuine fluency in the syntax and higher-level concepts that appear throughout this codebase. Phase 0.5 covered syntax at a survey level; this phase goes deeper and fills the gaps that have surfaced since. The goal is to reach a point where no line in this repo is opaque — you can read it cold, name every piece, and explain what it does and why.
+Task-level detail is written **only for the current phase and the next one**. Later phases stay at goal level until we reach them, because detailed tasks for weeks ahead would be wrong by then.
 
-**Why this sits before Phase 3:** Phase 3 (production hygiene) involves reading error messages, understanding environment config, and following a deploy pipeline. All of that requires fluency in the concepts below. Building on a shaky foundation produces confusion, not understanding.
+At about 6–8 hrs/week (two 2-hr build sessions plus one 1-hr review session), rough timings are in brackets.
 
-**Approach:** One concept per session, anchored to real lines from this codebase. For each concept: explain the idea, show it in the repo, then have Osh read a new instance cold and explain it back. No moving on until the cold read is clean. Each completed topic gets an entry in `docs/SYNTAX_NOTES.md`.
+### Phase A — Re-entry: rebuild the map on code I already have (~2–3 weeks)
 
-**Curriculum (work through in order — each builds on the previous):**
+**Goal:** before building anything new, trace the four existing flows end to end until I can explain WillBook without looking at the code. This rebuilds areas 1–6 on familiar ground.
 
-| # | Topic | What it covers |
-|---|---|---|
-| 1 | The module system | `import`/`export` — how code in one file gets used in another, named vs default exports, `import type` |
-| 2 | TypeScript's type system | Interfaces, generics (`Book[]`, `Record<string,number>`, `Set<string>`), union types (`string \| null`), the `?` family (all four roles), types vs values |
-| 3 | Arrow functions — all forms | Type form `(page: number) => void` vs code form `(page) => setPage(page)`, inline vs block body, `async` arrow functions |
-| 4 | Destructuring | Object destructuring, array destructuring, destructuring in function parameters, nested destructuring |
-| 5 | Callbacks and higher-order functions | Functions as values, passing a function as an argument, why every `onAdd`/`onStatusChange` prop works this way |
-| 6 | Array methods | `.map()`, `.filter()`, `.forEach()` as applications of callbacks — what each returns and when to use which |
-| 7 | `async`/`await` and Promises | What asynchronous means, what a Promise is, why JavaScript needs this, how `await` pauses execution |
-| 8 | React's rendering model | What triggers a re-render, how `useState` causes React to re-run the component function, what the virtual DOM is doing |
-| 9 | The client/server boundary | What `"use client"` means, what runs in the browser vs the server, why the split exists and what it protects |
-| 10 | Environment variables | What `process.env` is, why secrets don't live in code, what `NEXT_PUBLIC_` means and why it matters |
+**Main output:** `docs/HOW_IT_WORKS.md`, a single system diagram (Browser ↔ Next.js server/proxy ↔ Supabase, and Google Books), plus one short section per flow, **written in my own words**. Every later change gets placed on this diagram. (v1 planned this doc but it was never committed to the repo. This time it lives here.)
 
-**Understanding checkpoint:** Given any file in this repo, Osh can read it line by line — naming every syntax construct, explaining what it does, and identifying which higher-level abstraction it expresses — without prompting.
+| Session | Focus | Map areas | Done when |
+|---|---|---|---|
+| A1 | **Setup and audit.** Get it running locally; check env vars; check `reading_progress` RLS in the Supabase dashboard; cold re-test across the map to set honest statuses; sketch the empty diagram | 1, 8, 13 | App runs; statuses updated; audit findings listed in the parking lot |
+| A2 | **Flow 1: Login.** Magic link → `auth/callback` → cookie → `middleware.ts` → `/shelf` | 1, 4, 6 | I narrate it hop by hop with no code open |
+| A3 | **Flow 2: Search.** SearchBar → our API route → Google Books → back to the screen. Covers async/await and Promises, and why the API key stays on the server | 1, 2, 4, 8 | I can say where each line runs and why the proxy route exists |
+| A4 | **Flow 3: Shelf and status.** Page load → Supabase query → RLS → render; status dropdown → update → error handling | 3, 5, 7 | I predict a re-render correctly and explain what RLS blocks |
+| A5 | **Flow 4: Detail page and progress.** Dynamic route → fetches → insert → optimistic prepend | 2, 3, 4 | I trace it cold |
+| A✓ | **Checkpoint (no AI):** draw the system diagram from memory; explain all four flows; make one small change myself (e.g. show the date a book was added on its card) | 1–6 | All three done unaided |
 
-**Status:** 🔵 In progress
+### Phase B — Make it safe (~1–2 weeks)
+**Goal:** nobody can read or change anyone else's data, no secrets leak, and bad input is rejected.
+- Put `reading_progress` into `supabase/migration.sql` so the whole schema lives in the repo.
+- Prove RLS on both tables with two test users (A can't read, update or delete B's rows).
+- Validate inputs on both API routes with Zod.
+- Search the repo, git history and the built bundle for keys.
+- Rename `middleware.ts` → `proxy.ts` if Next 16 requires it (check the Next.js docs first).
+- **Checkpoint (no AI):** explain, for every table and route, who can do what and what enforces it.
 
----
+### Phase C — Ship it (~1–2 weeks)
+**Goal:** WillBook is live, with separate dev and prod, deploys from Git, and I can roll back.
+Vercel deploys from GitHub; a separate dev Supabase project; migrations tracked in the repo. **Checkpoint:** explain `git push` → live app, step by step, and what breaks if a step is skipped; do a rollback.
 
-## Phase 2.6 — Book detail page
+### Phase D — Keep it running (~1 week)
+**Goal:** I find out when it breaks, and a broken change can't sneak in.
+One test on the core shelf flow, CI on every push, and error tracking. **Checkpoint:** a deliberately broken change fails CI; a deliberate error shows up in error tracking.
 
-**Goal:** Build a dedicated per-book page that a user can open from their shelf, showing book info, description, reading status, progress history, and notes attached to progress updates.
+### Phase E — Real users (~2 weeks, overlaps D)
+**Goal:** 3–5 people who aren't friends or family use it for real.
+A privacy page, account and data deletion, and recruiting users. **Checkpoint:** delete a test account and show its data is gone; collect real feedback.
 
-**Why this sits before Phase 3:** It's the next feature in the backlog, it exercises dynamic routes in practice for the first time (covered in theory in Phase 0.5), and it introduces no new concepts beyond what Phase 2.5 is already covering — so it reinforces rather than overloads.
-
-**New concepts introduced:**
-- Dynamic route segments in practice: `app/shelf/[bookId]/page.tsx` and `app/api/books/[googleBooksId]/route.ts`
-- `Link` from `next/link` for client-side navigation (vs a plain `<a>` tag)
-- Reading URL params inside a page component via the `params` prop
-
-**Build steps:**
-- [x] Step 1 — New API route `app/api/books/[googleBooksId]/route.ts`: fetches a single book's full detail (including description) from Google Books API
-- [x] Step 2 — Make `BookCard` clickable: wrap title in a `<Link>` to `/shelf/[book.id]` (shelf variant only)
-- [x] Step 3 — New page `app/shelf/[bookId]/page.tsx`: fetches book from Supabase + description from Step 1 API, renders detail view
-- [x] Step 4 — Progress history on detail page: fetch all `reading_progress` rows for this book, display as a log
-- [x] Step 5 — Notes on progress updates: add optional note textarea to the progress input; pass note through to `handleProgressUpdate` insert
-
-**Understanding checkpoint:** I can explain why `/shelf/[bookId]` is a separate file from `/shelf/page.tsx`, how `bookId` gets from the URL into the component, and why the description fetch goes through our own API route rather than calling Google Books directly from the browser.
-
-**Status:** ✅ Complete (2026-07-04)
+### Phase F — Mobile (later)
+**Goal:** make WillBook installable as a PWA. Decide on native mobile only from real usage signals.
 
 ---
 
-## Phase 3 — Production hygiene
+## 5. The session loop
 
-**Goal:** Address the unglamorous parts a demo skips but a real product needs.
+1. **Orient (2 min):** Claude reads "Start here" and names the phase, session and map areas.
+2. **Spec and plan:** what we're doing, why, and what "done" looks like. I challenge it.
+3. **Build or trace in small steps:** I predict before each step runs. No step is bigger than I can explain in the same session.
+4. **Try first:** when something breaks, I spend about 10 minutes debugging before asking Claude.
+5. **Prove it:** run the session's "done when" check.
+6. **Explain back:** I explain what we did; Claude corrects me.
+7. **Close (5 min):** update "Start here", the map statuses, and a Build Log entry in `PROJECT.md` if code changed.
 
-**Build output (work through as relevant, not necessarily in order):**
-- [ ] Confirm environment variable / secrets handling is correct and I understand what each variable is for
-- [ ] Add error handling for the non-happy-path (e.g., Google Books API is down or rate-limited)
-- [ ] Set up a basic deploy pipeline (Vercel is the natural fit for Next.js) and understand what "deploying" actually does step by step
-- [ ] Add lightweight testing — not full TDD, just enough coverage that I trust a change hasn't silently broken the shelf
-
-**Understanding checkpoint:** I can explain what happens, end to end, from `git push` to the live app updating — and what would break if a step were skipped.
-
-**Status:** ⬜ Not started
+Security-relevant changes (auth, RLS, API routes, secrets) also get a **fresh-session review**: a new Claude session, or `/security-review`, asked "what can a malicious user do?"
 
 ---
 
-## Open questions / parking lot
+## 6. Weekly no-AI check
 
-*(Things noted along the way that don't block the current phase but shouldn't be forgotten.)*
+About 15 minutes, once a week, with no AI: explain one flow out loud, or make one small change unaided. This is the honest progress meter. If it goes badly, slow down next week.
 
-*(empty — no open items)*
+| Date | What I tried | How it went | Adjustment |
+|---|---|---|---|
+| | | | |
 
 ---
 
-## Build log
+## 7. Lessons carried forward from v1
 
-*(Append a dated entry each time a phase or sub-step completes — mirrors the Build Log style already used in `docs/PROJECT.md`.)*
+- **Recognition isn't recall.** Explaining code I've just been shown is weaker than producing or re-explaining it cold later. Checkpoints are cold.
+- **Behaviour tracing and syntax literacy are different skills.** Phase 0 built the first but not the second, which is why each Phase A session covers both.
+- **Visually similar operators need side-by-side teaching** (`?:` / `?.` / `??` / `!`). Familiar pieces used together for the first time are a separate trap.
+- **Docs written outside the repo get lost.** `HOW_IT_WORKS.md` and `SESSION_LOG.md` were planned in chat but never committed. **The repo is the only home for learning docs**, kept up to date by Claude Code.
+- **Plans drift from reality.** v1's Phase 2 marked "complete" while its migration step was unchecked, and `reading_progress` really is missing from `migration.sql`. "Start here" gets updated every session for this reason.
 
-- **2026-06-20** — Plan created.
-- **2026-06-20** — Phase 0 complete. Walked the full app via request-flow tracing (auth → shelf render → search/add → status change → synthesis). Found and logged a real bug (silent optimistic-update failure) while tracing Slice D — caught it myself during the explain-back checkpoint, not handed to me.
-- **2026-06-20** — Added Phase 0.5. Post-Phase-0 reflection surfaced a real gap: request-flow tracing didn't build file-architecture or JS/TSX syntax literacy. Inserted as its own phase rather than retrofitting Phase 0, since it's a genuinely different skill.
-- **2026-06-21** — Phase 0.5 session 1. Covered `lib/supabase.ts` fully; `useState`/`useEffect`/`useCallback` chain in `app/shelf/page.tsx` (multiple corrected passes before landing the full async sequence cleanly — including a self-caught filtering error during the MyShelf trace); JSX fundamentals (`{ }`, `&&` conditional rendering, `.map()`, `key`). Created `docs/SYNTAX_NOTES.md` as the running glossary called for in the phase's build output.
-- **2026-06-21** — Phase 0.5 complete. Covered plain async function handlers, full file/folder architecture (routing, dynamic segments, page.tsx vs route.ts, middleware/components/lib placement). Checkpoint snippet initially exposed a real gap — stacked unfamiliar operators (`?.`, `??`) read incorrectly on first attempt despite each being understood in isolation. Built a contrastive operator reference table to fix it; retried the same checkpoint snippet and passed cleanly.
-- **2026-06-21** — Phase 1 build output complete. Updated `AGENTS.md` with a learning-mode rules block covering explain-before-coding, doc-calibrated explanations, boring-over-clever bias, new-syntax *and* new-combination flagging, no silent dependency additions, Build Log discipline, and flag-don't-fix-silently for drive-by bugs. Checkpoint itself still pending a real Claude Code session.
-- **2026-06-21** — Reconciled repo copy of this file (which had been committed before Phase 1's final update landed) with the actual final session state. Lesson: claude.ai chat can read this repo via project search but cannot write to it — updates have to be manually committed or done via Claude Code, so periodic reconciliation like this may be needed when work happens primarily in chat.
-- **2026-06-21** — Fixed the parking lot bug: `handleStatusChange` now checks for a Supabase error before patching local state, and shows a toast on failure. Parking lot cleared.
-- **2026-06-22** — Phase 2 complete. Built reading progress tracking end-to-end: Supabase table + RLS, `ReadingProgress` type, fetch + latest-per-book map in shelf page, controlled page input + "Page X of Y (Z%)" display on `BookCard`, insert handler following the same error-check pattern as `handleStatusChange`. All 7 build steps completed and manually verified in browser (progress display, two updates, both rows confirmed in Supabase).
+---
+
+## 8. Parking lot
+
+*Things noticed along the way that don't block the current phase. Format: what's wrong, why it matters, and when to deal with it.*
+
+- **`reading_progress` isn't in `supabase/migration.sql`.** It was created in the dashboard, so its RLS can't be checked from the repo and the schema can't be rebuilt from the repo. Check in A1; fix in Phase B.
+- **`middleware.ts` may be deprecated in Next 16** (possibly renamed to `proxy.ts`). Check in Phase B.
+- **6 lint errors left over from earlier work** (3× setState-in-useEffect, 2× `any`, 1× unescaped apostrophe). They don't block the build. Good small "try it myself" exercises later.
