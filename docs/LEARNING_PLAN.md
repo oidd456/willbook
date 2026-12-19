@@ -6,18 +6,20 @@
 
 ## ▶ Start here (update at the end of every session)
 
-**Where we are:** Phase A (Re-entry). A1 is done, except the empty system diagram, which moves to the start of A2.
-**Last session:** 2026-12-12, A1 Setup and audit:
-- Moved the repo out of iCloud to `~/Developer/willbook` (iCloud had offloaded `node_modules`, which broke `npm run dev`). Fresh clone, `.env.local` copied, `npm install`.
-- App runs locally; magic-link login works end to end (walked through the PKCE link → `/auth/callback` → cookies → middleware).
-- Env vars: found the missing NYT key (Discover tab broken; parking lot).
-- `reading_progress` RLS confirmed on (parking lot has the details).
-- Cold re-test done for areas 1–5 (results in the concept map).
-- First full Git cycle done: branch → push → PR → merge → pull.
+**Where we are:** Phase A (Re-entry). A2's main work is done; only its "done when" check is left (cold narration, first thing next session).
+**Last session:** 2026-12-13 to 12-19, A2 Flow 1: Login:
+- Wrote `docs/HOW_IT_WORKS.md`: where each file runs (browser vs Next.js server), a "who talks to whom" table of every request in the app, and Flow 1 (login) as 9 hops in my own words.
+- Learned the three layers: **files** (what's written), **boxes** (where code runs), **requests** (how boxes talk). Same box → `import`; different box → request.
+- Learned file-based routing again (folder → URL, `page.tsx` vs `route.ts`, `GET` export, `[param]`, 404) and that the middleware `matcher` doesn't cover `/api/...`.
+- Watched login live in the Network tab (Doc vs Fetch/XHR rows, status, `location`, `set-cookie`, `cookie`, `authorization`). A failed attempt showed an expired link hidden by middleware's "`/login` with a user → `/shelf`" rule.
+- Most data requests go **straight from the browser to Supabase**, so RLS (checking the token, not the `user_id` filter) is what protects data. Middleware only protects pages.
 
-**Next session:** A2, Flow 1: Login. Start by sketching the empty system diagram in `docs/HOW_IT_WORKS.md`, then trace login hop by hop.
+**Next session:**
+1. Finish the small Flow 1 fixes if not done (hop numbering 7–9, hidden hops are 3 and 6, the three "what protects" follow-ups).
+2. **A2 "done when" check:** narrate login hop by hop with no code or notes open.
+3. Start A3, Flow 2: Search.
 **Open questions for Osh:** none.
-**Habit to build:** say your prediction *before* running each command.
+**Habit to build:** say your prediction *before* running each command. When code alone can't explain a hop, check the Network tab instead of guessing.
 
 *If you've been away for a while, read only this box and the Phase you're in. Nothing else is needed to restart.*
 
@@ -65,19 +67,19 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 
 | # | Area | Depth | I can... | Where WillBook teaches it | Status |
 |---|---|---|---|---|---|
-| 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🟡 re-tested 12-12: partial (knew a request carries cookies; not the two round trips, or browser vs server) |
-| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A, every file | 🟡 re-tested 12-12: `await` ✓ roughly; `?.` vs `??` not retained |
+| 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🔵 A2 (12-19): traced login in the Network tab; request = method/URL/headers/body, response = status/headers/body; a redirect is a new request. Cold re-test next session |
+| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A, every file | 🟡 re-tested 12-12: `await` ✓ roughly; `?.` vs `??` not retained. Saw a callback (`setAll`) in A2 |
 | 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🟡 re-tested 12-12: state and actions-up not retained |
-| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🟡 re-tested 12-12: routing and page vs route not retained; ⬜ client/server boundary |
+| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser, middleware `matcher`. Cold re-test pending; `app/page.tsx`/`layout.tsx` (server components) saved for A4 |
 | 5 | Data and SQL/Postgres | Own | Model tables, write migrations, explain why the schema is shaped how it is | Phase A flow 3, Phase B | 🟢 history-table reasoning (12-12); 🟡 duplicated `user_id` (said "efficiency"; main reason is a self-contained RLS rule); ⬜ migrations |
-| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🔵 walked through 12-12 (PKCE, callback, cookies); cold re-test in A2 |
-| 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🔵 read the live policies 12-12; never proven with two users |
+| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🔵 A2 (12-19): wrote all 9 login hops (token → code → session → `set-cookie` → cookie vs `Authorization` header). Cold narration next session |
+| 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🔵 read the live policies 12-12; A2: RLS trusts the token, not the `user_id` filter; middleware protects pages, not data. Never proven with two users |
 | 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | 🔵 learned `NEXT_PUBLIC_` rule and silent `undefined` 12-12; cold re-test later |
 | 9 | Git, deploys and environments | Own | Branch → PR → merge; trace `git push` → live app; separate dev/prod; roll back | Phase C | 🔵 first full branch → PR → merge → pull cycle 12-12; ⬜ deploys |
 | 10 | Testing and CI | Understand | Write one test that would catch a real break; explain what CI runs and why | Phase D | ⬜ |
 | 11 | Observability | Understand | Find out *why* something broke in production (error tracking, logs) | Phase D | ⬜ |
 | 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase F | ⬜ |
-| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 |
+| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me) |
 
 *Styling (Tailwind/CSS), config files and boilerplate are **Delegate** throughout.*
 
@@ -134,12 +136,13 @@ A privacy page, account and data deletion, and recruiting users. **Checkpoint:**
 ## 5. The session loop
 
 1. **Orient (2 min):** Claude reads "Start here" and names the phase, session and map areas.
-2. **Spec and plan:** what we're doing, why, and what "done" looks like. I challenge it.
-3. **Build or trace in small steps:** I predict before each step runs. No step is bigger than I can explain in the same session.
-4. **Try first:** when something breaks, I spend about 10 minutes debugging before asking Claude.
-5. **Prove it:** run the session's "done when" check.
-6. **Explain back:** I explain what we did; Claude corrects me.
-7. **Close (5 min):** update "Start here", the map statuses, and a Build Log entry in `PROJECT.md` if code changed.
+2. **Recall warm-up (5 min):** three questions on the *previous* session, answered from memory with no notes. Repeated recall is what stops knowledge fading between sessions (added after A1 showed most v1 knowledge had faded).
+3. **Spec and plan:** what we're doing, why, and what "done" looks like. I challenge it.
+4. **Build or trace in small steps:** I predict before each step runs. No step is bigger than I can explain in the same session.
+5. **Try first:** when something breaks, I spend about 10 minutes debugging before asking Claude.
+6. **Prove it:** run the session's "done when" check.
+7. **Explain back:** I explain what we did; Claude corrects me.
+8. **Close (5 min):** update "Start here", the map statuses, and a Build Log entry in `PROJECT.md` if code changed.
 
 Security-relevant changes (auth, RLS, API routes, secrets) also get a **fresh-session review**: a new Claude session, or `/security-review`, asked "what can a malicious user do?"
 
@@ -162,6 +165,7 @@ About 15 minutes, once a week, with no AI: explain one flow out loud, or make on
 - **Visually similar operators need side-by-side teaching** (`?:` / `?.` / `??` / `!`). Familiar pieces used together for the first time are a separate trap.
 - **Docs written outside the repo get lost.** `HOW_IT_WORKS.md` and `SESSION_LOG.md` were planned in chat but never committed. **The repo is the only home for learning docs**, kept up to date by Claude Code.
 - **Code doesn't belong in iCloud (A1).** iCloud offloaded `node_modules` and parts of `.git`, which broke the dev server. Git and GitHub are the backup; projects live in `~/Developer`.
+- **Libraries hide hops (A2).** Reading our code couldn't reveal the `set-cookie` (added via a callback) or the `Authorization` header (added by the Supabase client). Code shows what I asked for; the Network tab shows what actually happened.
 - **Plans drift from reality.** v1's Phase 2 marked "complete" while its migration step was unchecked, and `reading_progress` really is missing from `migration.sql`. "Start here" gets updated every session for this reason.
 
 ---
@@ -171,7 +175,7 @@ About 15 minutes, once a week, with no AI: explain one flow out loud, or make on
 *Things noticed along the way that don't block the current phase. Format: what's wrong, why it matters, and when to deal with it.*
 
 - **`reading_progress` isn't in `supabase/migration.sql`.** It was created in the dashboard, so the schema can't be rebuilt from the repo. **Checked in A1 (2026-12-12):** RLS is on, with one policy `own rows only` (`cmd = ALL`, `auth.uid() = user_id` on both `qual` and `with_check`). Secure, but broader than the app needs (the app never updates or deletes progress rows), and it doesn't check `book_id`. Fix in Phase B: add the table and policy to `migration.sql`, decide whether to narrow the policy (least privilege vs. account deletion in Phase E), and think through the `book_id` gap.
-- **`middleware.ts` may be deprecated in Next 16** (possibly renamed to `proxy.ts`). Check in Phase B.
+- **`middleware.ts` is deprecated in Next 16** (confirmed by the dev-server warning in A1; the new name is `proxy.ts`). Rename in Phase B, after reading the Next.js docs in `node_modules/next/dist/docs/`.
 - **`npm audit` reports 20 known vulnerabilities, 2 critical (found in A1, 2026-12-12).** The critical one is `next` itself (16.2.4); the fix is 16.5.1, a minor upgrade. It also fixes `postcss` and `sharp`. Most of the rest are dev-only tools (eslint and friends). Low risk while the app only runs locally, but it **must be fixed before deploying**. Fix in Phase B: learn to read an advisory, upgrade, re-run the build. Don't use `npm audit fix --force`.
 - **Discover tab broken: no NYT API key (found in A1, 2026-12-12).** `app/api/nyt/route.ts` reads `NYT_BOOKS_API_KEY`, which isn't in `.env.local`, so the route returns 502. The NYT developer portal now rejects sign-ups ("email has not been allowlisted"). The key was never committed to git, which is good. Decide in Phase E, with real users: retry with an old email, switch to another book-list source, or remove the tab. Related: `PROJECT.md` doesn't mention the Discover tab (or the finish-estimate and search-dropdown work), so its feature list and file structure need a refresh.
 - **6 lint errors left over from earlier work** (3× setState-in-useEffect, 2× `any`, 1× unescaped apostrophe). They don't block the build. Good small "try it myself" exercises later.
