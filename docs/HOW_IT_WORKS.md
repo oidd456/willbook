@@ -57,7 +57,7 @@
 | Browser | Supabase | Postgres, select a book based on a specific id from books table | app/shelf/[bookId]/page.tsx:54 |
 | Browser | Supabase | Postrgeess select progress record based on a specific book id from reading_progress table | app/shelf/[bookId]/page.tsx:73 |
 | Browser | Supabase | Postrgeess instert a progress record into reading_progress table | app/shelf/[bookId]/page.tsx:94 |
-| Browser | Server | GET /shelf + session cookies | middleware.ts
+| Browser | Server | GET /shelf + session cookies | middleware.ts |
 
 
 ## Flow 1 : Login 
@@ -69,7 +69,7 @@ This flow allows the user to login and see their shelf.
     - Send : The user's email address, and directions to redirect the user to callback. 
     - Gets back : error, if empty it's a success 
     - Enables sign in without a password
-2. Supabase Auth -> My email (app/login/page.tsx, signInWithOtp) 
+2. Supabase Auth -> My email (app/login/page.tsx, Supabase code) 
     - Supabase will send an email with the magic link which will have a token attached to it 
 
 ### Part B : Clicking the link 
@@ -102,7 +102,7 @@ This flow allows the user to login and see their shelf.
     - Why? To verify the user is logged in and get their supabase userID in order to extract data to build shelf. 
 8. Browser -> Supabase (/shelf/page.tsx, .from())
     - Sent : The access token from my cookie and the user_id 
-    - Get back : Structured data of the book_IDs that belong to this user 
+    - Get back : Structured data of the books that belong to this user 
     - Why? So the necessary data is available to build the shelf 
 9. Browser -> Supabase (/shelf/page.tsx, .from())
     - Sent : The access token from my cookie and the user_id and logged at order preference (asc)
@@ -111,8 +111,9 @@ This flow allows the user to login and see their shelf.
     
 ### Hidden hops
 - Server -> Supabase auth will be hidden (hops 3 and 6) because these are run from the server and won't be visible to the browser
+    - set-cookie added via setAll and the Authoriation header are added and run by the Supabase client.
 
 ### What protects this flow
-- What stops someone else logging in as me? SigninwithOTP will send a magic link to your email so they must have access to that to click the sign-in link.
-- What stops a logged-out person seeing /shelf? middleware TS will check for this and if there is no user that's logged in from auth.getUser then they'll be redirected to login if they ever try to access shelf
-- What stops a logged-in person reading my books? RLS will not allow any data extraction from Supabase that isn't attached to your user.
+- What stops someone else logging in as me? SigninwithOTP will send a magic link to your email so they must have access to that to click the sign-in link. When a link is sent, Supabase saves a secret as a cookie in your browser which acts as a code verifier. When the link is opened, supabase will hand back a code. In order to exchange a code for session, you need botht he code and the secret cookie. So even if someone used your magic link on another browser, they won't have the code verifier to get a session cookie. 
+- What stops a logged-out person seeing /shelf? middleware TS will check for this and if there is no user that's logged in from auth.getUser then they'll be redirected to login if they ever try to access shelf. However middleware only protects the page, and not the data.
+- What stops a logged-in person reading my books? RLS will not allow any data extraction from Supabase that isn't attached to your user. RLS will look at the token and not just the userID, so in order to access data via RLS you need to have gone through the right log-in proces to be issued a token. 
