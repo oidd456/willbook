@@ -17,7 +17,7 @@
 **Next session:**
 1. Finish the small Flow 1 fixes if not done (hop numbering 7–9, hidden hops are 3 and 6, the three "what protects" follow-ups).
 2. **A2 "done when" check:** narrate login hop by hop with no code or notes open.
-3. Start A3, Flow 2: Search.
+3. Start A3, Flow 2: Search, using the new three-part session format (write, trace the flow, trace one function value by value; see Phase A).
 **Open questions for Osh:** none.
 **Habit to build:** say your prediction *before* running each command. When code alone can't explain a hop, check the Network tab instead of guessing.
 
@@ -68,7 +68,7 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 | # | Area | Depth | I can... | Where WillBook teaches it | Status |
 |---|---|---|---|---|---|
 | 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🔵 A2 (12-19): traced login in the Network tab; request = method/URL/headers/body, response = status/headers/body; a redirect is a new request. Cold re-test next session |
-| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A, every file | 🟡 re-tested 12-12: `await` ✓ roughly; `?.` vs `??` not retained. Saw a callback (`setAll`) in A2 |
+| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A: one function traced value by value each session (A3–A5); A✓ checkpoint | 🟡 re-tested 12-12: `await` ✓ roughly; `?.` vs `??` not retained. Saw a callback (`setAll`) in A2 |
 | 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🟡 re-tested 12-12: state and actions-up not retained |
 | 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser, middleware `matcher`. Cold re-test pending; `app/page.tsx`/`layout.tsx` (server components) saved for A4 |
 | 5 | Data and SQL/Postgres | Own | Model tables, write migrations, explain why the schema is shaped how it is | Phase A flow 3, Phase B | 🟢 history-table reasoning (12-12); 🟡 duplicated `user_id` (said "efficiency"; main reason is a self-contained RLS rule); ⬜ migrations |
@@ -78,8 +78,9 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 | 9 | Git, deploys and environments | Own | Branch → PR → merge; trace `git push` → live app; separate dev/prod; roll back | Phase C | 🔵 first full branch → PR → merge → pull cycle 12-12; ⬜ deploys |
 | 10 | Testing and CI | Understand | Write one test that would catch a real break; explain what CI runs and why | Phase D | ⬜ |
 | 11 | Observability | Understand | Find out *why* something broke in production (error tracking, logs) | Phase D | ⬜ |
-| 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase F | ⬜ |
+| 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase G | ⬜ |
 | 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me) |
+| 14 | Designing a new app | Own | Turn an idea into a spec, design the data model and security rules before code exists, and break the work into small checkable steps | Phase F (capstone); started in Phase B (security rules) | ⬜ |
 
 *Styling (Tailwind/CSS), config files and boilerplate are **Delegate** throughout.*
 
@@ -89,24 +90,33 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 
 Task-level detail is written **only for the current phase and the next one**. Later phases stay at goal level until we reach them, because detailed tasks for weeks ahead would be wrong by then.
 
-At about 6–8 hrs/week (two 2-hr build sessions plus one 1-hr review session), rough timings are in brackets.
+At about 10–12 hrs/week (raised from 6–8 on 2026-12-19): four or five 2-hr sessions plus the weekly no-AI check. **Add sessions rather than lengthening them**, because recall depends on the gaps between them; spend some of the extra time re-tracing earlier flows cold rather than only on new material. Rough timings are in brackets. They're estimates: A2 ran about twice as long as planned.
 
-### Phase A — Re-entry: rebuild the map on code I already have (~2–3 weeks)
+### Phase A — Re-entry: rebuild the map on code I already have (~2–3 more weeks after A2 at 10–12 hrs/week)
 
 **Goal:** before building anything new, trace the four existing flows end to end until I can explain WillBook without looking at the code. This rebuilds areas 1–6 on familiar ground.
 
 **Main output:** `docs/HOW_IT_WORKS.md`, a single system diagram (Browser ↔ Next.js server/proxy ↔ Supabase, and Google Books), plus one short section per flow, **written in my own words**. Every later change gets placed on this diagram. (v1 planned this doc but it was never committed to the repo. This time it lives here.)
 
+**Context (added after A2):** I didn't write any of WillBook's code; Claude did. My JavaScript reading is weak, and my instinct is to read code top to bottom like a Python script. Most of WillBook is *reactions* instead: code that waits and runs when something triggers it (a request arrives, I click, a response comes back, the page appears, state changes, a library calls my function). Flow tracing alone doesn't fix this, so A3–A5 add two more parts.
+
+**Session format for A3–A5 (three parts):**
+1. **Write first (small):** I add a `console.log` or two myself, then predict *where* the output appears (browser DevTools Console = browser box; `npm run dev` terminal = server box) and *when* (page load? click?). Then I run it. This lets me check "which box?" and "what triggers it?" myself.
+2. **Trace the flow:** as in A2. For every function, answer "which box?" and "what triggers it?" *before* reading its code.
+3. **Trace one function value by value:** pick one 10–20 line function and, with a concrete example input, write down what each variable holds after each line. Check with `console.log`. Any line I can't trace is a syntax gap: cover that pattern then, and add it to `docs/SYNTAX_NOTES.md`.
+
+The syntax target is finite: the ~15 patterns WillBook uses (`const` and destructuring, arrow functions, `async`/`await`, `fetch` → `res.json()`, `.map`/`.filter`/`.sort`, `?.`/`??`/`||`, template strings, spread `{ ...b }`, `import`/`export`, type annotations, JSX `{…}` and `&&`, `useState`, props). Goal by A✓: *read* them fluently. Writing fluency comes in Phase B onward.
+
 | Session | Focus | Map areas | Done when |
 |---|---|---|---|
 | A1 | **Setup and audit.** Get it running locally; check env vars; check `reading_progress` RLS in the Supabase dashboard; cold re-test across the map to set honest statuses; sketch the empty diagram | 1, 8, 13 | App runs; statuses updated; audit findings listed in the parking lot |
 | A2 | **Flow 1: Login.** Magic link → `auth/callback` → cookie → `middleware.ts` → `/shelf` | 1, 4, 6 | I narrate it hop by hop with no code open |
-| A3 | **Flow 2: Search.** SearchBar → our API route → Google Books → back to the screen. Covers async/await and Promises, and why the API key stays on the server | 1, 2, 4, 8 | I can say where each line runs and why the proxy route exists |
-| A4 | **Flow 3: Shelf and status.** Page load → Supabase query → RLS → render; status dropdown → update → error handling | 3, 5, 7 | I predict a re-render correctly and explain what RLS blocks |
-| A5 | **Flow 4: Detail page and progress.** Dynamic route → fetches → insert → optimistic prepend | 2, 3, 4 | I trace it cold |
-| A✓ | **Checkpoint (no AI):** draw the system diagram from memory; explain all four flows; make one small change myself (e.g. show the date a book was added on its card) | 1–6 | All three done unaided |
+| A3 | **Flow 2: Search.** SearchBar → our API route → Google Books → back to the screen. Covers async/await and Promises, and why the API key stays on the server. **Write:** a `console.log` in `SearchBar.tsx` and in `api/books/search/route.ts`; predict where each appears. **Trace:** the search route's `GET` with the query "dune" (`query`, `url`, `res`, `data`, `items` after `.map` and `.sort`) | 1, 2, 4, 8 | I can say where each line runs and why the proxy route exists; I trace the search route's values correctly |
+| A4 | **Flow 3: Shelf and status.** Page load → Supabase query → RLS → render; status dropdown → update → error handling. Also: why `app/page.tsx` and `app/layout.tsx` have no `"use client"`. **Write:** `console.log`s in the `useEffect` and in the component body; predict how many times each prints and when. **Trace:** `handleStatusChange` with an example book, including `setShelf(prev => prev.map(…))` | 3, 5, 7 | I predict a re-render correctly and explain what RLS blocks; I trace `handleStatusChange` correctly |
+| A5 | **Flow 4: Detail page and progress.** Dynamic route → fetches → insert → optimistic prepend. **Write:** a small change of my choosing in the detail page (with Claude reviewing, not writing). **Trace:** `handleProgressUpdate` in `app/shelf/[bookId]/page.tsx` with an example page number and note | 2, 3, 4 | I trace the flow and `handleProgressUpdate` cold |
+| A✓ | **Checkpoint (no AI):** draw the system diagram from memory; explain all four flows; trace an unseen WillBook function value by value; make one small change myself (e.g. show the date a book was added on its card) | 1–6 | All four done unaided |
 
-### Phase B — Make it safe (~1–2 weeks)
+### Phase B — Make it safe (~1 week)
 **Goal:** nobody can read or change anyone else's data, no secrets leak, and bad input is rejected.
 - Put `reading_progress` into `supabase/migration.sql` so the whole schema lives in the repo.
 - Prove RLS on both tables with two test users (A can't read, update or delete B's rows).
@@ -116,19 +126,27 @@ At about 6–8 hrs/week (two 2-hr build sessions plus one 1-hr review session), 
 - Rename `middleware.ts` → `proxy.ts` if Next 16 requires it (check the Next.js docs first).
 - **Checkpoint (no AI):** explain, for every table and route, who can do what and what enforces it.
 
-### Phase C — Ship it (~1–2 weeks)
+### Phase C — Ship it (~1 week)
 **Goal:** WillBook is live, with separate dev and prod, deploys from Git, and I can roll back.
 Vercel deploys from GitHub; a separate dev Supabase project; migrations tracked in the repo. **Checkpoint:** explain `git push` → live app, step by step, and what breaks if a step is skipped; do a rollback.
 
-### Phase D — Keep it running (~1 week)
+### Phase D — Keep it running (~3–5 days)
 **Goal:** I find out when it breaks, and a broken change can't sneak in.
 One test on the core shelf flow, CI on every push, and error tracking. **Checkpoint:** a deliberately broken change fails CI; a deliberate error shows up in error tracking.
 
-### Phase E — Real users (~2 weeks, overlaps D)
+### Phase E — Real users (~2 weeks, overlaps D; paced by real users, not by my hours)
 **Goal:** 3–5 people who aren't friends or family use it for real.
 A privacy page, account and data deletion, and recruiting users. **Checkpoint:** delete a test account and show its data is gone; collect real feedback.
 
-### Phase F — Mobile (later)
+### Phase F — Capstone: a new app from scratch (~2–3 weeks; added 2026-12-19)
+**Goal:** prove the *direct* part of the end goal. Phases A–E teach me to understand, secure, ship and maintain an app AI already built; none of them start from a blank page. This phase does.
+- **Scope:** small on purpose. Same stack (Next.js, Supabase, Vercel), so the blank page is the only new thing. One or two tables, auth, one core feature, deployed.
+- **I write:** the spec (what it does, what "done" means), the data model, the RLS policies, and a feature plan broken into small steps.
+- **Claude builds** each feature from my spec, one small step at a time. **I review, test and deploy** each step, using everything from A–D.
+- **Rule for the whole phase:** write the parts that carry meaning (spec, data model, security rules, core logic, fixes, tests); delegate the wiring (boilerplate, config, styling, repetitive UI). For anything I accept, I could have written a rough version myself with the docs open.
+- **Checkpoint:** the app is live with a dev/prod split, RLS proven with two users, one test in CI, and I can explain every design decision and why I made it. Detailed tasks get written when we reach this phase.
+
+### Phase G — Mobile (later)
 **Goal:** make WillBook installable as a PWA. Decide on native mobile only from real usage signals.
 
 ---
@@ -136,7 +154,7 @@ A privacy page, account and data deletion, and recruiting users. **Checkpoint:**
 ## 5. The session loop
 
 1. **Orient (2 min):** Claude reads "Start here" and names the phase, session and map areas.
-2. **Recall warm-up (5 min):** three questions on the *previous* session, answered from memory with no notes. Repeated recall is what stops knowledge fading between sessions (added after A1 showed most v1 knowledge had faded).
+2. **Recall warm-up (5 min):** three questions on the *previous* session, answered from memory with no notes. One is always a syntax question ("what does this line produce?"), drawn from the pattern checklist in `docs/SYNTAX_NOTES.md`. Repeated recall is what stops knowledge fading between sessions (added after A1 showed most v1 knowledge had faded).
 3. **Spec and plan:** what we're doing, why, and what "done" looks like. I challenge it.
 4. **Build or trace in small steps:** I predict before each step runs. No step is bigger than I can explain in the same session.
 5. **Try first:** when something breaks, I spend about 10 minutes debugging before asking Claude.
