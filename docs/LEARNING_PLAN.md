@@ -6,20 +6,21 @@
 
 ## ▶ Start here (update at the end of every session)
 
-**Where we are:** Phase A (Re-entry). A2's main work is done; only its "done when" check is left (cold narration, first thing next session).
-**Last session:** 2026-12-13 to 12-19, A2 Flow 1: Login:
-- Wrote `docs/HOW_IT_WORKS.md`: where each file runs (browser vs Next.js server), a "who talks to whom" table of every request in the app, and Flow 1 (login) as 9 hops in my own words.
-- Learned the three layers: **files** (what's written), **boxes** (where code runs), **requests** (how boxes talk). Same box → `import`; different box → request.
-- Learned file-based routing again (folder → URL, `page.tsx` vs `route.ts`, `GET` export, `[param]`, 404) and that the middleware `matcher` doesn't cover `/api/...`.
-- Watched login live in the Network tab (Doc vs Fetch/XHR rows, status, `location`, `set-cookie`, `cookie`, `authorization`). A failed attempt showed an expired link hidden by middleware's "`/login` with a user → `/shelf`" rule.
-- Most data requests go **straight from the browser to Supabase**, so RLS (checking the token, not the `user_id` filter) is what protects data. Middleware only protects pages.
+**Where we are:** Phase A (Re-entry). A2 is done (cold narration passed 12-20). A3's work is done; only its "done when" check is left (cold, first thing next session).
+**Last session:** 2026-12-20, A2 close and A3 Flow 2: Search:
+- Narrated login cold, hop by hop: passed. Still missed twice: the token travels to Supabase in the `Authorization` header, and RLS trusts the token, not the `user_id` filter.
+- A3 Part 1: added `console.log`s and predicted the box (Console = browser, terminal = server). Found the 2-character guard and the cache myself.
+- A3 Part 2: traced both search paths. `onSearch` *is* `handleSearch`, passed down as a prop (not a function that calls another).
+- A3 Part 3: traced the search route with "dune" value by value, then checked it against real data in the terminal.
+- Learned: a hop is a request between boxes (plus its reply); JSON is always text, and each request turns objects into text and back; a `fetch` gets data, and the browser builds the screen itself.
+- Wrote Flow 2 in `HOW_IT_WORKS.md` as one numbered list per path (`[Browser]`/`[Server]` steps and `REQUEST` steps).
+- Found two real issues (both in the parking lot): stale dropdown results (fix in A4) and API routes open to logged-out visitors (proven in incognito; fix in Phase B).
 
 **Next session:**
-1. Finish the small Flow 1 fixes if not done (hop numbering 7–9, hidden hops are 3 and 6, the three "what protects" follow-ups).
-2. **A2 "done when" check:** narrate login hop by hop with no code or notes open.
-3. Start A3, Flow 2: Search, using the new three-part session format (write, trace the flow, trace one function value by value; see Phase A).
+1. **A3 "done when" check, cold:** (1) Enter on "dune": every box crossing and what's sent; (2) why `/api/books/search` exists and what it doesn't protect; (3) trace line 26 when `authors` is missing entirely.
+2. Start A4, Flow 3: Shelf and status (see Phase A). Includes fixing the stale-dropdown bug with an effect cleanup.
 **Open questions for Osh:** none.
-**Habit to build:** say your prediction *before* running each command. When code alone can't explain a hop, check the Network tab instead of guessing.
+**Habit to build:** predictions should be concrete values ("12", not "the number of objects"). Use three sources: code, Network tab, terminal.
 
 *If you've been away for a while, read only this box and the Phase you're in. Nothing else is needed to restart.*
 
@@ -67,19 +68,19 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 
 | # | Area | Depth | I can... | Where WillBook teaches it | Status |
 |---|---|---|---|---|---|
-| 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🔵 A2 (12-19): traced login in the Network tab; request = method/URL/headers/body, response = status/headers/body; a redirect is a new request. Cold re-test next session |
-| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A: one function traced value by value each session (A3–A5); A✓ checkpoint | 🟡 re-tested 12-12: `await` ✓ roughly; `?.` vs `??` not retained. Saw a callback (`setAll`) in A2 |
-| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🟡 re-tested 12-12: state and actions-up not retained |
-| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser, middleware `matcher`. Cold re-test pending; `app/page.tsx`/`layout.tsx` (server components) saved for A4 |
+| 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🔵 A2 (12-19): traced login in the Network tab; request = method/URL/headers/body, response = status/headers/body; a redirect is a new request. A3 (12-20): hop = request between boxes; JSON is text, objects are turned into text and back at each request; a `fetch` gets data, not HTML. Cold re-test in A3 check |
+| 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A: one function traced value by value each session (A3–A5); A✓ checkpoint | 🔵 A3 (12-20): traced the search route value by value (`.map` with `({ … })`, `\|\|` vs `??`, `?.` + `??`, `.sort` comparator, `res.ok`, `res.json()`), checked against real data. Cold re-test in A3 check |
+| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🟡 re-tested 12-12: state and actions-up not retained. A3: functions passed as props (`onSearch` = `handleSearch`) took two tries |
+| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser, middleware `matcher`. A3: proved `/api` isn't covered by the matcher (incognito test). Cold re-test pending; `app/page.tsx`/`layout.tsx` (server components) saved for A4 |
 | 5 | Data and SQL/Postgres | Own | Model tables, write migrations, explain why the schema is shaped how it is | Phase A flow 3, Phase B | 🟢 history-table reasoning (12-12); 🟡 duplicated `user_id` (said "efficiency"; main reason is a self-contained RLS rule); ⬜ migrations |
-| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🔵 A2 (12-19): wrote all 9 login hops (token → code → session → `set-cookie` → cookie vs `Authorization` header). Cold narration next session |
+| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🟢 login trace narrated cold (2026-12-20). 🟡 the `Authorization` header carries the token to Supabase (missed twice 12-20): re-test in A4 |
 | 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🔵 read the live policies 12-12; A2: RLS trusts the token, not the `user_id` filter; middleware protects pages, not data. Never proven with two users |
-| 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | 🔵 learned `NEXT_PUBLIC_` rule and silent `undefined` 12-12; cold re-test later |
+| 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | 🔵 learned `NEXT_PUBLIC_` rule and silent `undefined` 12-12. A3: Google key stays on the server, but anyone can *use* it through our open route (parking lot). Cold re-test later |
 | 9 | Git, deploys and environments | Own | Branch → PR → merge; trace `git push` → live app; separate dev/prod; roll back | Phase C | 🔵 first full branch → PR → merge → pull cycle 12-12; ⬜ deploys |
 | 10 | Testing and CI | Understand | Write one test that would catch a real break; explain what CI runs and why | Phase D | ⬜ |
 | 11 | Observability | Understand | Find out *why* something broke in production (error tracking, logs) | Phase D | ⬜ |
 | 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase G | ⬜ |
-| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me) |
+| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me). A3: proved a security claim with a test (incognito), not by reading |
 | 14 | Designing a new app | Own | Turn an idea into a spec, design the data model and security rules before code exists, and break the work into small checkable steps | Phase F (capstone); started in Phase B (security rules) | ⬜ |
 
 *Styling (Tailwind/CSS), config files and boilerplate are **Delegate** throughout.*
@@ -196,4 +197,6 @@ About 15 minutes, once a week, with no AI: explain one flow out loud, or make on
 - **`middleware.ts` is deprecated in Next 16** (confirmed by the dev-server warning in A1; the new name is `proxy.ts`). Rename in Phase B, after reading the Next.js docs in `node_modules/next/dist/docs/`.
 - **`npm audit` reports 20 known vulnerabilities, 2 critical (found in A1, 2026-12-12).** The critical one is `next` itself (16.2.4); the fix is 16.5.1, a minor upgrade. It also fixes `postcss` and `sharp`. Most of the rest are dev-only tools (eslint and friends). Low risk while the app only runs locally, but it **must be fixed before deploying**. Fix in Phase B: learn to read an advisory, upgrade, re-run the build. Don't use `npm audit fix --force`.
 - **Discover tab broken: no NYT API key (found in A1, 2026-12-12).** `app/api/nyt/route.ts` reads `NYT_BOOKS_API_KEY`, which isn't in `.env.local`, so the route returns 502. The NYT developer portal now rejects sign-ups ("email has not been allowlisted"). The key was never committed to git, which is good. Decide in Phase E, with real users: retry with an old email, switch to another book-list source, or remove the tab. Related: `PROJECT.md` doesn't mention the Discover tab (or the finish-estimate and search-dropdown work), so its feature list and file structure need a refresh.
+- **API routes are callable by anyone, including logged-out visitors (found in A3, 2026-12-20).** The middleware `matcher` only covers `/shelf` and `/login`, so `/api/books/search` has no login check. Proven in A3: a logged-out incognito window got real JSON results. Nobody can *see* the Google key, but anyone can *use* it through our route and use up our quota, breaking search for real users. `/api/books/[googleBooksId]` and `/api/nyt` are likely open the same way (not yet checked). Low risk while local-only; **must be fixed before deploying.** Fix in Phase B alongside Zod validation: require a logged-in user inside each route and/or add a rate limit (decide which, and why).
+- **Search dropdown can show stale results (found in A3, 2026-12-20).** Each keystroke (after the 150ms debounce) starts a Google request that takes ~2s, so several overlap and can finish out of order (the log showed `?q=ps` finishing after `?q=psl`). The typing `useEffect` in `components/SearchBar.tsx` calls `setSuggestions` for every response without checking it's still for the current `value`, so the dropdown can show results for an older query and change under the cursor. The cache is fine (each response is stored under its own key). Low impact, no data or security risk. Fix in A4: ignore out-of-date responses using the effect's cleanup function (Osh writes it).
 - **6 lint errors left over from earlier work** (3× setState-in-useEffect, 2× `any`, 1× unescaped apostrophe). They don't block the build. Good small "try it myself" exercises later.

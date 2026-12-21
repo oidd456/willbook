@@ -15,19 +15,19 @@ Status key: ⬜ not met · 🟡 met or explained, not yet read cold · 🟢 read
 |---|---|---|---|---|
 | 1 | `const` and destructuring | `const { googleBooksId } = await params;` | A3 | 🟡 v1 (Topic 2) |
 | 2 | `import` / `export` | `import { supabase } from "@/lib/supabase";` | all | 🟡 v1 (Topic 1) |
-| 3 | Arrow functions | `(b: Book) => b.google_books_id` | A3 | ⬜ |
-| 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2 |
+| 3 | Arrow functions | `(b: Book) => b.google_books_id` | A3 | 🟡 met in A3 (`(v: any) =>`, `(a, b) =>`) |
+| 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2; A3: a function passed as a prop (`onSearch={handleSearch}`) |
 | 5 | `async` / `await` and Promises · *why* | `const res = await fetch(url.toString());` | A3 | 🟡 roughly (re-test 12-12) |
-| 6 | `fetch` → `res.ok` → `res.json()` | `app/api/books/search/route.ts` | A3 | ⬜ |
-| 7 | Array methods `.map` / `.filter` / `.sort` | `(data.items ?? []).map((v) => ({ … }))` | A3, A4 | ⬜ |
-| 8 | `?.` / `??` / `\|\|` | `v.volumeInfo.imageLinks?.thumbnail ?? null` | A3 | 🟡 not retained (re-test 12-12) |
+| 6 | `fetch` → `res.ok` → `res.json()` | `app/api/books/search/route.ts` | A3 | 🟡 traced A3: `res` is a Response, `res.ok` = 200–299, `res.json()` parses JSON text |
+| 7 | Array methods `.map` / `.filter` / `.sort` | `(data.items ?? []).map((v) => ({ … }))` | A3, A4 | 🟡 traced A3: `.map` (like a list comprehension), `({ … })` returns an object, `.sort` comparator sign |
+| 8 | `?.` / `??` / `\|\|` | `v.volumeInfo.imageLinks?.thumbnail ?? null` | A3 | 🟡 traced A3: `"" \|\| x` gives x, `"" ?? x` gives `""`; `?.` + `??` together. Cold re-test in A3 check |
 | 9 | Template strings | `` `/api/books/search?q=${encodeURIComponent(query)}` `` | A3 | ⬜ |
 | 10 | Spread · *why* (new object, not a changed one) | `{ ...b, status }` | A4 | ⬜ |
 | 11 | Type annotations and types | `const items: SearchResult[]`, `isbn is string` | all | 🟡 v1 (Topic 3) |
 | 12 | JSX `{…}`, `&&` and ternaries | `saved ? "Saved" : adding ? "Adding…" : "Add to Shelf"` (two ternaries chained, a combination to watch) | A4 | ⬜ |
 | 13 | `useState` · *why* (setting state triggers a redraw) | `const [userId, setUserId] = useState<string \| null>(null);` | A4 | ⬜ |
 | 14 | `useEffect` | `useEffect(() => { … }, []);` | A4 | ⬜ |
-| 15 | Props | `<BookCard … shelfId={book.id} />` in `MyShelf.tsx` | A4 | ⬜ |
+| 15 | Props | `<BookCard … shelfId={book.id} />` in `MyShelf.tsx` | A4 | 🟡 met in A3 (`onSearch`) |
 
 ---
 
@@ -40,6 +40,7 @@ Status key: ⬜ not met · 🟡 met or explained, not yet read cold · 🟢 read
 | `?:` | Ternary | If/else in one expression | `saved ? "Saved" : "Add to Shelf"` |
 | `?` on a property | Optional property | This field doesn't have to be provided | `onAdd?: () => void` |
 | `?` on a parameter | Optional parameter | This argument doesn't have to be passed | `function foo(x?: string)` |
+| `\|\|` | Logical OR | Use the right side if the left is *falsy* (`""`, `0`, `null`, `undefined`, `false`) | `"" \|\| "Unknown author"` → `"Unknown author"` |
 | `!` | Non-null assertion | "Trust me, this isn't null" (TypeScript only) | `process.env.NEXT_PUBLIC_SUPABASE_URL!` |
 
 ---
