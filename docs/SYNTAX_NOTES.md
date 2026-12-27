@@ -15,18 +15,18 @@ Status key: ⬜ not met · 🟡 met or explained, not yet read cold · 🟢 read
 |---|---|---|---|---|
 | 1 | `const` and destructuring | `const { googleBooksId } = await params;` | A3 | 🟡 v1 (Topic 2) |
 | 2 | `import` / `export` | `import { supabase } from "@/lib/supabase";` | all | 🟡 v1 (Topic 1) |
-| 3 | Arrow functions | `(b: Book) => b.google_books_id` | A3 | 🟡 met in A3 (`(v: any) =>`, `(a, b) =>`) |
-| 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2; A3: a function passed as a prop (`onSearch={handleSearch}`) |
+| 3 | Arrow functions | `(b: Book) => b.google_books_id` | A3 | 🟡 met in A3 (`(v: any) =>`, `(a, b) =>`); wrote own in A4 (`openShop`, `setCount`), Topic 6 |
+| 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2; A3: a function passed as a prop (`onSearch={handleSearch}`); A4: `fn` vs `fn()`, and functions that return functions (guided), Topic 6 |
 | 5 | `async` / `await` and Promises · *why* | `const res = await fetch(url.toString());` | A3 | 🟡 roughly (re-test 12-12) |
 | 6 | `fetch` → `res.ok` → `res.json()` | `app/api/books/search/route.ts` | A3 | 🟡 traced A3: `res` is a Response, `res.ok` = 200–299, `res.json()` parses JSON text |
 | 7 | Array methods `.map` / `.filter` / `.sort` | `(data.items ?? []).map((v) => ({ … }))` | A3, A4 | 🟡 traced A3: `.map` (like a list comprehension), `({ … })` returns an object, `.sort` comparator sign |
-| 8 | `?.` / `??` / `\|\|` | `v.volumeInfo.imageLinks?.thumbnail ?? null` | A3 | 🟡 traced A3: `"" \|\| x` gives x, `"" ?? x` gives `""`; `?.` + `??` together. Cold re-test in A3 check |
+| 8 | `?.` / `??` / `\|\|` | `v.volumeInfo.imageLinks?.thumbnail ?? null` | A3 | 🟡 traced A3: `"" \|\| x` gives x, `"" ?? x` gives `""`; `?.` + `??` together. Cold check 12-22: right answer, but started from `""`; a missing property is `undefined`. Re-test in A4 |
 | 9 | Template strings | `` `/api/books/search?q=${encodeURIComponent(query)}` `` | A3 | ⬜ |
-| 10 | Spread · *why* (new object, not a changed one) | `{ ...b, status }` | A4 | ⬜ |
+| 10 | Spread · *why* (new object, not a changed one) | `{ ...b, status }` | A4 | 🟡 traced A4 with an example: copies every field, then sets `status`. Missed cold 12-25, then right on three new examples, including order (the later one wins) |
 | 11 | Type annotations and types | `const items: SearchResult[]`, `isbn is string` | all | 🟡 v1 (Topic 3) |
 | 12 | JSX `{…}`, `&&` and ternaries | `saved ? "Saved" : adding ? "Adding…" : "Add to Shelf"` (two ternaries chained, a combination to watch) | A4 | ⬜ |
-| 13 | `useState` · *why* (setting state triggers a redraw) | `const [userId, setUserId] = useState<string \| null>(null);` | A4 | ⬜ |
-| 14 | `useEffect` | `useEffect(() => { … }, []);` | A4 | ⬜ |
+| 13 | `useState` · *why* (setting state triggers a redraw) | `const [userId, setUserId] = useState<string \| null>(null);` | A4 | 🟡 A4: setting state re-renders; `prev` form when the new state depends on the old. Re-render predicted correctly 12-22. 12-27: built own `setCount`, Topic 6 |
+| 14 | `useEffect` | `useEffect(() => { … }, []);` | A4 | 🟡 A4: runs after the first render, then when a value in its array changes; browser only. Cleanup not understood yet (12-27): next session |
 | 15 | Props | `<BookCard … shelfId={book.id} />` in `MyShelf.tsx` | A4 | 🟡 met in A3 (`onSearch`) |
 
 ---
@@ -274,3 +274,47 @@ _req   // "I have to accept this, but I don't need it"
 
 ### `export` in route handlers — discovery, not sharing
 `export` here isn't for other files in your project to import. Next.js scans route files and looks for exported functions named `GET`, `POST`, etc. to know which handler to call. Nobody in your codebase will ever `import { GET }` from a route file — Next.js is the sole consumer.
+
+---
+
+## Topic 6 — Functions as values, and how state works (A4)
+
+### `fn` vs `fn()`
+```ts
+const sayHi = () => { console.log("hi") };
+
+sayHi      // the function itself: nothing runs
+sayHi()    // run it now
+```
+Leave the brackets off when something else should run it later, as with `setTimeout`, `useEffect` and `onClick`:
+```ts
+setTimeout(closeShop, 2000);    // right: setTimeout runs it in 2 seconds
+setTimeout(closeShop(), 2000);  // wrong: runs now, and setTimeout receives undefined
+```
+
+### A function can return a function
+```ts
+const openShop = () => {
+  console.log("open");
+  return () => { console.log("closed") };
+};
+
+const open = openShop();  // prints "open"; `open` now holds the second function
+open();                   // prints "closed"
+```
+`open` holds what `openShop` **gave back**, not `openShop` itself. When you see a name followed by brackets, ask: "what does this name hold right now?"
+
+### State, without React
+```ts
+let count = 0;
+const Counter = () => { return "<h1>Count: " + count + "</h1>" };
+
+const setCount = (newValue) => {
+  count = newValue;                        // store it
+  document.body.innerHTML = Counter();     // run the component, update the page
+};
+```
+- Changing a variable doesn't change the page. The component has to run again, and the result has to be put on the page.
+- A variable **inside** a component starts fresh on every call, so it can't remember anything. `useState` keeps the value outside, in React.
+- The starting value in `useState("")` is only used the first time.
+- `innerHTML` is for this experiment only. React does this job in the app.

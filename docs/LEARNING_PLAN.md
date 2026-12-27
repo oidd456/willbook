@@ -6,19 +6,23 @@
 
 ## ▶ Start here (update at the end of every session)
 
-**Where we are:** Phase A (Re-entry). A2 is done (cold narration passed 12-20). A3's work is done; only its "done when" check is left (cold, first thing next session).
-**Last session:** 2026-12-20, A2 close and A3 Flow 2: Search:
-- Narrated login cold, hop by hop: passed. Still missed twice: the token travels to Supabase in the `Authorization` header, and RLS trusts the token, not the `user_id` filter.
-- A3 Part 1: added `console.log`s and predicted the box (Console = browser, terminal = server). Found the 2-character guard and the cache myself.
-- A3 Part 2: traced both search paths. `onSearch` *is* `handleSearch`, passed down as a prop (not a function that calls another).
-- A3 Part 3: traced the search route with "dune" value by value, then checked it against real data in the terminal.
-- Learned: a hop is a request between boxes (plus its reply); JSON is always text, and each request turns objects into text and back; a `fetch` gets data, and the browser builds the screen itself.
-- Wrote Flow 2 in `HOW_IT_WORKS.md` as one numbered list per path (`[Browser]`/`[Server]` steps and `REQUEST` steps).
-- Found two real issues (both in the parking lot): stale dropdown results (fix in A4) and API routes open to logged-out visitors (proven in incognito; fix in Phase B).
+**Where we are:** Phase A (Re-entry), **A4 in progress (paused 2026-12-27)**, on branch `feature/a4-shelf-flow`. RLS and the `handleStatusChange` trace are done. The `SearchBar` fix is on hold for a **first-principles detour**: functions → components → state → effects → back to the fix. The first three are done (guided).
+**Last session:** 2026-12-25 to 12-27, A4 second half, then the detour:
+- RLS: worked out Mallory's update with real values (`"mal-9" = "osh-1"` is false). Without `.eq`, RLS still returns only my 9 books. A blocked update returns an empty `error` (hint given).
+- Traced `handleStatusChange` for success, failure and a deleted row. Found that an empty `error` doesn't prove a row changed (parking lot).
+- Effect cleanup didn't land. The cause was one shaky pattern: functions handed over to run later.
+- Functions: `fn` (the function itself) vs `fn()` (run it now); a function can return another function (wrote `openShop`). `saved = start()` holds what `start` returned, not `start` (took a second explanation).
+- Components and state: wrote my own `setCount` (store the value, run the component, put the result on the page), and explained why a variable inside the component resets on every call.
 
 **Next session:**
-1. **A3 "done when" check, cold:** (1) Enter on "dune": every box crossing and what's sent; (2) why `/api/books/search` exists and what it doesn't protect; (3) trace line 26 when `authors` is missing entirely.
-2. Start A4, Flow 3: Shelf and status (see Phase A). Includes fixing the stale-dropdown bug with an effect cleanup.
+0. First session of the week? The no-AI check (section 6) is **still to do**: explain the login flow out loud, no notes.
+1. Warm-up, cold: (a) what prints, and in what order, for `setTimeout(closeShop, 2000)` vs `setTimeout(closeShop(), 2000)`; (b) why changing a normal variable doesn't change the page, and what `useState` adds; (c) which header carries the token to Supabase (missed again 12-25).
+2. Detour step 4, effects: extend the tiny fake React (`count`, `Counter`, `setCount` in an `about:blank` console) so that it runs a function after the redraw, only when a value changed. Then add cleanup, linking it to `openShop`.
+   Then the "how a page fits together" dive (section 4): draw the component tree for `app/shelf/page.tsx`, and follow one page load and one click through it with a visual.
+3. Back to `components/SearchBar.tsx`: answer the 50ms / 400ms cases (was the `ps` request already sent, and can `clearTimeout` stop its results?), then Osh writes the fix: each effect run gets its own "out of date" marker, set by its cleanup.
+4. Cold: why `app/page.tsx` has no `"use client"` (explained 12-25, not yet tested).
+5. Osh writes Flow 3 in `HOW_IT_WORKS.md`. Remove the two temporary `console.log`s in `app/shelf/page.tsx` before committing.
+
 **Open questions for Osh:** none.
 **Habit to build:** predictions should be concrete values ("12", not "the number of objects"). Use three sources: code, Network tab, terminal.
 
@@ -70,17 +74,17 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 |---|---|---|---|---|---|
 | 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🔵 A2 (12-19): traced login in the Network tab; request = method/URL/headers/body, response = status/headers/body; a redirect is a new request. A3 (12-20): hop = request between boxes; JSON is text, objects are turned into text and back at each request; a `fetch` gets data, not HTML. Cold re-test in A3 check |
 | 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A: one function traced value by value each session (A3–A5); A✓ checkpoint | 🔵 A3 (12-20): traced the search route value by value (`.map` with `({ … })`, `\|\|` vs `??`, `?.` + `??`, `.sort` comparator, `res.ok`, `res.json()`), checked against real data. Cold re-test in A3 check |
-| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🟡 re-tested 12-12: state and actions-up not retained. A3: functions passed as props (`onSearch` = `handleSearch`) took two tries |
-| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser, middleware `matcher`. A3: proved `/api` isn't covered by the matcher (incognito test). Cold re-test pending; `app/page.tsx`/`layout.tsx` (server components) saved for A4 |
+| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🔵 A4 (12-22): predicted a re-render correctly; ordered the `setUserId` → `useCallback` → effect → `setShelf` chain. Cold re-test pending. A3: functions passed as props (`onSearch` = `handleSearch`) took two tries. 12-27: rebuilt components and state from scratch in the console (own `setCount`); effects and cleanup still to do |
+| 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser (A4: and on the server for the first render), middleware `matcher`. A3: proved `/api` isn't covered by the matcher (incognito test). Cold re-test pending; server components (`app/page.tsx`/`layout.tsx`) explained 12-25, not yet tested |
 | 5 | Data and SQL/Postgres | Own | Model tables, write migrations, explain why the schema is shaped how it is | Phase A flow 3, Phase B | 🟢 history-table reasoning (12-12); 🟡 duplicated `user_id` (said "efficiency"; main reason is a self-contained RLS rule); ⬜ migrations |
-| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🟢 login trace narrated cold (2026-12-20). 🟡 the `Authorization` header carries the token to Supabase (missed twice 12-20): re-test in A4 |
-| 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🔵 read the live policies 12-12; A2: RLS trusts the token, not the `user_id` filter; middleware protects pages, not data. Never proven with two users |
-| 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | 🔵 learned `NEXT_PUBLIC_` rule and silent `undefined` 12-12. A3: Google key stays on the server, but anyone can *use* it through our open route (parking lot). Cold re-test later |
+| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🟢 login trace narrated cold (2026-12-20). 🟡 the `Authorization` header carries the token to Supabase (missed twice 12-20; not named 12-22, then found in the Network tab; not named 12-25): re-test cold |
+| 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🔵 read the live policies 12-12; A2: RLS trusts the token, not the `user_id` filter; middleware protects pages, not data. A4 (12-22): knows `using` blocks the update; `auth.uid()` = the sender's ID needed correcting, and again 12-25, then used correctly with real values. Never proven with two users |
+| 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | 🔵 learned `NEXT_PUBLIC_` rule and silent `undefined` 12-12. A3: Google key stays on the server, but anyone can *use* it through our open route (parking lot). Explained both cold 12-22 |
 | 9 | Git, deploys and environments | Own | Branch → PR → merge; trace `git push` → live app; separate dev/prod; roll back | Phase C | 🔵 first full branch → PR → merge → pull cycle 12-12; ⬜ deploys |
 | 10 | Testing and CI | Understand | Write one test that would catch a real break; explain what CI runs and why | Phase D | ⬜ |
 | 11 | Observability | Understand | Find out *why* something broke in production (error tracking, logs) | Phase D | ⬜ |
 | 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase G | ⬜ |
-| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me). A3: proved a security claim with a test (incognito), not by reading |
+| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session: review drills (section 5); specs from Phase B; Phase B checkpoint | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me). A3: proved a security claim with a test (incognito), not by reading |
 | 14 | Designing a new app | Own | Turn an idea into a spec, design the data model and security rules before code exists, and break the work into small checkable steps | Phase F (capstone); started in Phase B (security rules) | ⬜ |
 
 *Styling (Tailwind/CSS), config files and boilerplate are **Delegate** throughout.*
@@ -117,26 +121,38 @@ The syntax target is finite: the ~15 patterns WillBook uses (`const` and destruc
 | A5 | **Flow 4: Detail page and progress.** Dynamic route → fetches → insert → optimistic prepend. **Write:** a small change of my choosing in the detail page (with Claude reviewing, not writing). **Trace:** `handleProgressUpdate` in `app/shelf/[bookId]/page.tsx` with an example page number and note | 2, 3, 4 | I trace the flow and `handleProgressUpdate` cold |
 | A✓ | **Checkpoint (no AI):** draw the system diagram from memory; explain all four flows; trace an unseen WillBook function value by value; make one small change myself (e.g. show the date a book was added on its card) | 1–6 | All four done unaided |
 
-### Phase B — Make it safe (~1 week)
+**Planned deep dives (added 2026-12-27):** short breaks from WillBook to build a core idea from scratch, then tie it back. These worked better for me than tracing code whose pieces I didn't know. Each one should end back in WillBook code; add others as gaps show up.
+
+| Deep dive | When | Why then |
+|---|---|---|
+| Functions, components, state, effects | A4 (effects and cleanup left) | The `SearchBar` fix depends on them |
+| How a page fits together: the component tree, what runs in what order, how it reaches the screen, and what changes in production | A4, straight after effects | I can explain single components, but not how `app/shelf/page.tsx` and its components become a working page |
+| `async`/`await` and Promises: what "waiting" means | Before A5 | The detail page is mostly fetches and inserts |
+| SQL for apps, not analytics: writing single rows, keys and constraints, RLS policies, migrations. Skip querying: I already know SQL from data warehouse work | Start of Phase B | The language is familiar, but an app's database has different jobs: many small writes, and rules about who can touch each row |
+| Git: what a commit, a branch and a merge are | Start of Phase C | Deploys and rollbacks depend on them |
+
+### Phase B — Make it safe (~2 weeks; raised from 1 on 2026-12-22)
 **Goal:** nobody can read or change anyone else's data, no secrets leak, and bad input is rejected.
+- **Before each change, I write a 3–5 line spec:** what it does, who can use it, and how we'll prove it works. Claude challenges it before building. This continues in every later phase, so the capstone isn't my first practice at directing.
 - Put `reading_progress` into `supabase/migration.sql` so the whole schema lives in the repo.
 - Prove RLS on both tables with two test users (A can't read, update or delete B's rows).
 - Validate inputs on both API routes with Zod.
 - Search the repo, git history and the built bundle for keys.
 - Upgrade `next` to clear the critical `npm audit` findings (see parking lot), then re-run `npm audit` and `npm run build`.
 - Rename `middleware.ts` → `proxy.ts` if Next 16 requires it (check the Next.js docs first).
-- **Checkpoint (no AI):** explain, for every table and route, who can do what and what enforces it.
+- **Checkpoint (no AI):** explain, for every table and route, who can do what and what enforces it; review an unseen change containing a planted security flaw, find it, and explain the harm it could do.
 
 ### Phase C — Ship it (~1 week)
 **Goal:** WillBook is live, with separate dev and prod, deploys from Git, and I can roll back.
-Vercel deploys from GitHub; a separate dev Supabase project; migrations tracked in the repo. **Checkpoint:** explain `git push` → live app, step by step, and what breaks if a step is skipped; do a rollback.
+Vercel deploys from GitHub; a separate dev Supabase project; migrations tracked in the repo. Check Supabase's current docs on its built-in email service: it may be too limited to deliver magic links to real users (not yet verified). If so, set up a proper email sender before Phase E. **Checkpoint:** explain `git push` → live app, step by step, and what breaks if a step is skipped; do a rollback.
 
 ### Phase D — Keep it running (~3–5 days)
-**Goal:** I find out when it breaks, and a broken change can't sneak in.
-One test on the core shelf flow, CI on every push, and error tracking. **Checkpoint:** a deliberately broken change fails CI; a deliberate error shows up in error tracking.
+**Goal:** I find out when it breaks, a broken change can't sneak in, and lost data can be recovered.
+One test on the core shelf flow, CI on every push, error tracking, and database backups (check what our Supabase plan includes). **Checkpoint:** a deliberately broken change fails CI; a deliberate error shows up in error tracking; I restore a backup into the dev project and show the data is there.
 
 ### Phase E — Real users (~2 weeks, overlaps D; paced by real users, not by my hours)
 **Goal:** 3–5 people who aren't friends or family use it for real.
+**Before inviting anyone:** magic links reach an outside email address (see Phase C).
 A privacy page, account and data deletion, and recruiting users. **Checkpoint:** delete a test account and show its data is gone; collect real feedback.
 
 ### Phase F — Capstone: a new app from scratch (~2–3 weeks; added 2026-12-19)
@@ -160,8 +176,11 @@ A privacy page, account and data deletion, and recruiting users. **Checkpoint:**
 4. **Build or trace in small steps:** I predict before each step runs. No step is bigger than I can explain in the same session.
 5. **Try first:** when something breaks, I spend about 10 minutes debugging before asking Claude.
 6. **Prove it:** run the session's "done when" check.
-7. **Explain back:** I explain what we did; Claude corrects me.
-8. **Close (5 min):** update "Start here", the map statuses, and a Build Log entry in `PROJECT.md` if code changed.
+7. **Review drill (10 min, most sessions):** Claude shows me a small change that may or may not contain a planted flaw. I decide whether to accept it, and why, before Claude reveals the answer. Drills stay in chat and are never committed.
+8. **Explain back:** I explain what we did; Claude corrects me.
+9. **Close (5 min):** update "Start here", the map statuses, and a Build Log entry in `PROJECT.md` if code changed.
+
+**Guided isn't cold.** Getting something right after hints or build-up counts as practice. Only an unprompted answer in a later session counts as a pass. Claude says when it has given a hint. To keep the pace up, Claude groups two or three short questions when they cover the same idea, and asks one at a time only when an idea is new or I'm stuck.
 
 Security-relevant changes (auth, RLS, API routes, secrets) also get a **fresh-session review**: a new Claude session, or `/security-review`, asked "what can a malicious user do?"
 
@@ -169,7 +188,7 @@ Security-relevant changes (auth, RLS, API routes, secrets) also get a **fresh-se
 
 ## 6. Weekly no-AI check
 
-About 15 minutes, once a week, with no AI: explain one flow out loud, or make one small change unaided. This is the honest progress meter. If it goes badly, slow down next week.
+**The first 15 minutes of the first session each week**, before the warm-up or any new work (fixed slot added 2026-12-22, because the table was still empty). No AI: explain one flow out loud, or make one small change unaided. This is the honest progress meter. If it goes badly, slow down next week.
 
 | Date | What I tried | How it went | Adjustment |
 |---|---|---|---|
@@ -199,4 +218,6 @@ About 15 minutes, once a week, with no AI: explain one flow out loud, or make on
 - **Discover tab broken: no NYT API key (found in A1, 2026-12-12).** `app/api/nyt/route.ts` reads `NYT_BOOKS_API_KEY`, which isn't in `.env.local`, so the route returns 502. The NYT developer portal now rejects sign-ups ("email has not been allowlisted"). The key was never committed to git, which is good. Decide in Phase E, with real users: retry with an old email, switch to another book-list source, or remove the tab. Related: `PROJECT.md` doesn't mention the Discover tab (or the finish-estimate and search-dropdown work), so its feature list and file structure need a refresh.
 - **API routes are callable by anyone, including logged-out visitors (found in A3, 2026-12-20).** The middleware `matcher` only covers `/shelf` and `/login`, so `/api/books/search` has no login check. Proven in A3: a logged-out incognito window got real JSON results. Nobody can *see* the Google key, but anyone can *use* it through our route and use up our quota, breaking search for real users. `/api/books/[googleBooksId]` and `/api/nyt` are likely open the same way (not yet checked). Low risk while local-only; **must be fixed before deploying.** Fix in Phase B alongside Zod validation: require a logged-in user inside each route and/or add a rate limit (decide which, and why).
 - **Search dropdown can show stale results (found in A3, 2026-12-20).** Each keystroke (after the 150ms debounce) starts a Google request that takes ~2s, so several overlap and can finish out of order (the log showed `?q=ps` finishing after `?q=psl`). The typing `useEffect` in `components/SearchBar.tsx` calls `setSuggestions` for every response without checking it's still for the current `value`, so the dropdown can show results for an older query and change under the cursor. The cache is fine (each response is stored under its own key). Low impact, no data or security risk. Fix in A4: ignore out-of-date responses using the effect's cleanup function (Osh writes it).
+- **Discover can't tell which books are already saved (found in A4, 2026-12-22, from reading the code; not tested).** `Discover.tsx` checks `savedIsbns.has(book.isbn13)`, but `handleAddFromDiscover` in `app/shelf/page.tsx` never saves `isbn13`, and `migration.sql` has no such column (live database not checked). So a book added from Discover would never show as saved after the shelf reloads. Low impact while Discover is broken anyway (no NYT key). Decide in Phase E with the Discover tab: if it stays, add the column through a migration and save the value; if it goes, remove the `isbn13` code.
+- **A status change can look saved when no row was updated (found in A4, 2026-12-25, by tracing the code; not tested).** `handleStatusChange` in `app/shelf/page.tsx` treats an empty `error` as proof of a save, but an update that matches no rows (e.g. the book was already deleted, or RLS hid it) also returns an empty `error`. The screen then shows the new status until the page reloads. Low impact: a reload corrects it, and no one else's data is at risk. Fix in Phase B with the RLS work: ask Supabase to return the updated row (`.select()`) and only update the shelf if one came back.
 - **6 lint errors left over from earlier work** (3× setState-in-useEffect, 2× `any`, 1× unescaped apostrophe). They don't block the build. Good small "try it myself" exercises later.
