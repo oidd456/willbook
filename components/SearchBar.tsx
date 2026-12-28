@@ -35,18 +35,24 @@ export function SearchBar({ onSearch, loading }: SearchBarProps) {
       return;
     }
 
+    let outOfDate = false;
     debounceRef.current = setTimeout(async () => {
       const res = await fetch(`/api/books/search?q=${encodeURIComponent(value.trim())}`);
       if (!res.ok) return;
       const data = await res.json();
       const results = Array.isArray(data) ? data : [];
       cache.set(key, results);
+      
+      if (outOfDate) return;
       setSuggestions(results.slice(0, 6));
       setOpen(true);
     }, 150);
 
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      outOfDate = true;
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
     };
   }, [value]);
 

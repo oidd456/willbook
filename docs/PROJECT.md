@@ -137,3 +137,8 @@ supabase/migration.sql  — full DB schema
 - Fixed `app/shelf/page.tsx` — `savedIsbns` build used `.filter(Boolean)` on a `(string | null)[]`, which TypeScript doesn't narrow to `string[]`. Replaced with an explicit type-predicate filter (`isbn is string`).
 - Fixed `components/MyShelf.tsx` — building the `BookCard` prop from a shelf `Book` was missing `ratings_count` (added to `SearchResult` during the search-dropdown work, only used for sorting search results). Made `ratings_count` optional on `SearchResult` in `lib/types.ts` rather than inventing a fake value for shelf books, since `BookCard` never reads it.
 - `npm run build` now passes cleanly. `npm run lint` still has 6 pre-existing errors (3× `setState`-in-`useEffect`, 2× `no-explicit-any`, 1× unescaped apostrophe) — not addressed this session, lint doesn't block the build.
+
+### Session 10 (A4)
+- Fixed stale results in the search dropdown (`components/SearchBar.tsx`, written by Osh). A slow response for an older search could replace the results for the current one.
+- Each run of the typing effect now has its own `outOfDate` variable. The cleanup sets it to `true`, and the search checks it before updating the dropdown. Late results are still cached, because they're correct for their own search.
+- Tested by making the `ps` response arrive 5 seconds late, with the fix on and off: the bug only appeared with it off.
