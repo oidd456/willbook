@@ -19,12 +19,12 @@ Status key: ⬜ not met · 🟡 met or explained, not yet read cold · 🟢 read
 | 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2; A3: a function passed as a prop (`onSearch={handleSearch}`); A4: `fn` vs `fn()`, and functions that return functions (guided), Topic 6. 01-02: traced `onStatusChange` and `onAdd` from `BookCard` up to `page.tsx` |
 | 5 | `async` / `await` and Promises · *why* | `const res = await fetch(url.toString());` | A3 | 🟡 roughly (re-test 12-12). A4 (01-02): ordered the lines of an `async` function around an `await` correctly, Topic 7 |
 | 6 | `fetch` → `res.ok` → `res.json()` | `app/api/books/search/route.ts` | A3 | 🟡 traced A3: `res` is a Response, `res.ok` = 200–299, `res.json()` parses JSON text |
-| 7 | Array methods `.map` / `.filter` / `.sort` | `(data.items ?? []).map((v) => ({ … }))` | A3, A4 | 🟡 traced A3: `.map` (like a list comprehension), `({ … })` returns an object, `.sort` comparator sign |
+| 7 | Array methods `.map` / `.filter` / `.sort` | `(data.items ?? []).map((v) => ({ … }))` | A3, A4 | 🟡 traced A3: `.map` (like a list comprehension), `({ … })` returns an object, `.sort` comparator sign. A4 (01-02): `.filter` to drop an item from state needed explaining (review drill) |
 | 8 | `?.` / `??` / `\|\|` | `v.volumeInfo.imageLinks?.thumbnail ?? null` | A3 | 🟡 traced A3: `"" \|\| x` gives x, `"" ?? x` gives `""`; `?.` + `??` together. Cold check 12-22: right answer, but started from `""`; a missing property is `undefined`. Re-test in A4 |
 | 9 | Template strings | `` `/api/books/search?q=${encodeURIComponent(query)}` `` | A3 | ⬜ |
 | 10 | Spread · *why* (new object, not a changed one) | `{ ...b, status }` | A4 | 🟡 traced A4 with an example: copies every field, then sets `status`. Missed cold 12-25, then right on three new examples, including order (the later one wins) |
 | 11 | Type annotations and types | `const items: SearchResult[]`, `isbn is string` | all | 🟡 v1 (Topic 3) |
-| 12 | JSX `{…}`, `&&` and ternaries | `saved ? "Saved" : adding ? "Adding…" : "Add to Shelf"` (two ternaries chained, a combination to watch) | A4 | ⬜ |
+| 12 | JSX `{…}`, `&&` and ternaries | `saved ? "Saved" : adding ? "Adding…" : "Add to Shelf"` (two ternaries chained, a combination to watch) | A4 | 🟡 A4 (01-02): read the chained ternary correctly without hints; `&&` explained, then used correctly |
 | 13 | `useState` · *why* (setting state triggers a redraw) | `const [userId, setUserId] = useState<string \| null>(null);` | A4 | 🟡 A4: setting state re-renders; `prev` form when the new state depends on the old. Re-render predicted correctly 12-22. 12-27: built own `setCount`, Topic 6. 01-02: a setter asks for a run, it doesn't do it straight away, Topic 7 |
 | 14 | `useEffect` | `useEffect(() => { … }, []);` | A4 | 🟡 A4: runs after the first render, then when a value in its array changes; browser only. Cleanup built from scratch and used in `SearchBar` (12-28). 01-02: every effect runs after the first run, whatever is in its list (missed, then explained), Topic 7 |
 | 15 | Props | `<BookCard … shelfId={book.id} />` in `MyShelf.tsx` | A4 | 🟡 met in A3 (`onSearch`). 01-02: the same prop name can hold a different function in each component (`onStatusChange`) |
@@ -318,6 +318,19 @@ const setCount = (newValue) => {
 - A variable **inside** a component starts fresh on every call, so it can't remember anything. `useState` keeps the value outside, in React.
 - The starting value in `useState("")` is only used the first time.
 - `innerHTML` is for this experiment only. React does this job in the app.
+
+---
+
+## JavaScript differs from Python: what counts as true in an `if`
+
+| Value | Python | JavaScript |
+|---|---|---|
+| `[]` (empty list) | false | **true** |
+| `{}` (empty dict / object) | false | **true** |
+| `None` / `null` | false | false |
+| `0`, `""` | false | false |
+
+So `if (data)` in `loadShelf` means "not `null`", not "has rows". To check for rows, use `data.length > 0`. Also, `{ }` decides what's inside an `if`, not indentation.
 
 ---
 
