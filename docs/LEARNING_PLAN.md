@@ -21,7 +21,8 @@
 3. Review drill on a small change to the shelf page.
 4. Design question: `handleAdd` fetches the whole shelf again, while `handleStatusChange` edits the list already in the browser. When would I choose each?
 5. Write Flow 3 in `HOW_IT_WORKS.md` in my own words. Then open the A4 PR.
-6. Then the `async`/`await` and Promises dive, before A5.
+6. After A4: the **practice build** (section 4), a tiny reading tracker I write myself. Two sessions at most.
+7. Then the `async`/`await` and Promises dive, before A5.
 
 **Open questions for Osh:** none.
 **Habit to build:** predictions should be concrete values ("12", not "the number of objects"). Use three sources: code, Network tab, terminal.
@@ -139,9 +140,20 @@ The syntax target is finite: the ~15 patterns WillBook uses (`const` and destruc
 |---|---|---|
 | ~~Functions, components, state, effects~~ | Done in A4 (12-28) | The `SearchBar` fix depends on them |
 | How a page fits together: the component tree, what runs in what order, how it reaches the screen, and what changes in production | Done in A4 (01-02), except what changes in production: cover in Phase C | I can explain single components, but not how `app/shelf/page.tsx` and its components become a working page |
+| **Practice build:** a tiny reading tracker (details below) | Right after A4, before `async` | I can trace React code but have written very little of it |
 | `async`/`await` and Promises: what "waiting" means | Before A5 | The detail page is mostly fetches and inserts |
 | SQL for apps, not analytics: writing single rows, keys and constraints, RLS policies, migrations. Skip querying: I already know SQL from data warehouse work | Start of Phase B | The language is familiar, but an app's database has different jobs: many small writes, and rules about who can touch each row |
 | Git: what a commit, a branch and a merge are | Start of Phase C | Deploys and rollbacks depend on them |
+
+**Practice build: reading tracker (added 2027-01-02).** One page, plain JavaScript and React, in its own folder outside WillBook. No login, database or server. Inspired by react.dev's tic-tac-toe tutorial.
+
+1. Show a fixed list of three books (components and props).
+2. Click a book to mark it read (state, and who owns it).
+3. Show "2 of 3 read" (work a value out instead of storing it).
+4. Add a book with a text box (inputs; adding to a list without changing the old one).
+5. Show only unread books (two pieces of state working together).
+
+Rules: I write every line, using react.dev and my notes but not copying from WillBook. Before each step I say what the state is and which component owns it, and Claude challenges that. Claude gives hints, not code, and reviews each step once it works. **Two sessions at most**, then we move on even if it's unfinished. At the end, I compare my version with how WillBook does the same things.
 
 ### Phase B — Make it safe (~2 weeks; raised from 1 on 2026-12-22)
 **Goal:** nobody can read or change anyone else's data, no secrets leak, and bad input is rejected.
@@ -195,6 +207,20 @@ A privacy page, account and data deletion, and recruiting users. **Checkpoint:**
 **Guided isn't cold.** Getting something right after hints or build-up counts as practice. Only an unprompted answer in a later session counts as a pass. Claude says when it has given a hint. To keep the pace up, Claude groups two or three short questions when they cover the same idea, and asks one at a time only when an idea is new or I'm stuck.
 
 Security-relevant changes (auth, RLS, API routes, secrets) also get a **fresh-session review**: a new Claude session, or `/security-review`, asked "what can a malicious user do?"
+
+### Reading alongside the sessions (added 2027-01-02)
+
+About an hour a week, on top of sessions, never instead of them. After each chapter or page, I find one example in WillBook that follows the idea or breaks it, and bring it to the next session for Claude to challenge.
+
+| When | Read | Why then |
+|---|---|---|
+| Phase A (now) | *A Philosophy of Software Design*, John Ousterhout (2nd edition), one chapter at a time | How the parts of a program should fit together; its "red flags" help with reviewing AI-written code and with the design questions |
+| Phase A (now) | react.dev: ~~Tic-tac-toe tutorial~~ and ~~Thinking in React~~ (read by 2027-01-02, liked both); next: Render and Commit, State as a Snapshot, You Might Not Need an Effect | Short pages on what A4 covered |
+| Phase B | PortSwigger Web Security Academy (free), access control topic | Practise finding missing permission checks, the kind of flaw RLS guards against |
+| Phases C and D | *The Missing README*, Chris Riccomini and Dmitriy Ryaboy | Testing, code review, deploying and handling failures |
+| After Phase F | *Designing Data-Intensive Applications*, Martin Kleppmann | System design in depth, but for much larger systems than mine |
+
+Skip system design interview books: they're about systems for millions of users. First question to take into the Ousterhout book: `BookCard` serves both search results and shelf books, so most of its props are optional. Good reuse, or two components squeezed into one?
 
 ---
 
