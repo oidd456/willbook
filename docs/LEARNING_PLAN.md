@@ -6,22 +6,22 @@
 
 ## ▶ Start here (update at the end of every session)
 
-**Where we are:** Phase A (Re-entry), **A4 in progress (paused 2026-12-27)**, on branch `feature/a4-shelf-flow`. RLS and the `handleStatusChange` trace are done. The `SearchBar` fix is on hold for a **first-principles detour**: functions → components → state → effects → back to the fix. The first three are done (guided).
-**Last session:** 2026-12-25 to 12-27, A4 second half, then the detour:
-- RLS: worked out Mallory's update with real values (`"mal-9" = "osh-1"` is false). Without `.eq`, RLS still returns only my 9 books. A blocked update returns an empty `error` (hint given).
-- Traced `handleStatusChange` for success, failure and a deleted row. Found that an empty `error` doesn't prove a row changed (parking lot).
-- Effect cleanup didn't land. The cause was one shaky pattern: functions handed over to run later.
-- Functions: `fn` (the function itself) vs `fn()` (run it now); a function can return another function (wrote `openShop`). `saved = start()` holds what `start` returned, not `start` (took a second explanation).
-- Components and state: wrote my own `setCount` (store the value, run the component, put the result on the page), and explained why a variable inside the component resets on every call.
+**Where we are:** Phase A (Re-entry), **A4 nearly done**, on branch `feature/a4-shelf-flow`. The first-principles detour, the `SearchBar` fix and the "how a page fits together" dive are all done (guided). Left in A4: the cold re-tests, a review drill, a design question and writing Flow 3.
+**Last session:** 2026-12-28 to 2027-01-02:
+- Built effects and cleanup from scratch, then wrote and tested the `SearchBar` fix.
+- Used one system map (screen → function → state → screen, with trips to our server, Google and Supabase) and four questions: trigger, trips, state, screen. This format worked best so far.
+- Traced a status change, a search, `handleAdd` and the first page load. Spotted that Claude's map had skipped `MyShelf`.
+- Found a bug by reading `handleAdd`: a failed add shows no message (parking lot).
+- Needed correcting: (a) a setter doesn't run the component straight away, React waits for `await` or the end of the function; (b) requests inside a called function count too (`loadShelf` makes two); (c) `useCallback` makes `loadShelf` but doesn't run it; (d) every effect runs after the first run, whatever is in its list; (e) running a component again doesn't fetch data again.
 
 **Next session:**
-0. First session of the week? The no-AI check (section 6) is **still to do**: explain the login flow out loud, no notes.
-1. Warm-up, cold: (a) what prints, and in what order, for `setTimeout(closeShop, 2000)` vs `setTimeout(closeShop(), 2000)`; (b) why changing a normal variable doesn't change the page, and what `useState` adds; (c) which header carries the token to Supabase (missed again 12-25).
-2. Detour step 4, effects: extend the tiny fake React (`count`, `Counter`, `setCount` in an `about:blank` console) so that it runs a function after the redraw, only when a value changed. Then add cleanup, linking it to `openShop`.
-   Then the "how a page fits together" dive (section 4): draw the component tree for `app/shelf/page.tsx`, and follow one page load and one click through it with a visual.
-3. Back to `components/SearchBar.tsx`: answer the 50ms / 400ms cases (was the `ps` request already sent, and can `clearTimeout` stop its results?), then Osh writes the fix: each effect run gets its own "out of date" marker, set by its cleanup.
-4. Cold: why `app/page.tsx` has no `"use client"` (explained 12-25, not yet tested).
-5. Osh writes Flow 3 in `HOW_IT_WORKS.md`. Remove the two temporary `console.log`s in `app/shelf/page.tsx` before committing.
+0. First session of the week? No-AI check (section 6). Also ask cold: where does the code-for-session exchange happen, and how is the session kept afterwards (missed 12-28)?
+1. Warm-up, cold: (a) explain the page load of `/shelf` from memory: how many times `loadShelf` is called and what causes each call; (b) the order of events after `setSearching(true)` in `handleSearch`, including when the button changes; (c) syntax: what does `useCallback(async () => { … }, [userId])` give back, and does it run anything?
+2. Cold: why `app/page.tsx` has no `"use client"` (explained 12-25, not yet tested).
+3. Review drill on a small change to the shelf page.
+4. Design question: `handleAdd` fetches the whole shelf again, while `handleStatusChange` edits the list already in the browser. When would I choose each?
+5. Write Flow 3 in `HOW_IT_WORKS.md` in my own words. Remove the two temporary `console.log`s in `app/shelf/page.tsx` before committing that file, then open the A4 PR.
+6. Then the `async`/`await` and Promises dive, before A5.
 
 **Open questions for Osh:** none.
 **Habit to build:** predictions should be concrete values ("12", not "the number of objects"). Use three sources: code, Network tab, terminal.
@@ -74,17 +74,17 @@ Everything I covered in v1 starts at 🟡, because months have passed. It moves 
 |---|---|---|---|---|---|
 | 1 | How the web works | Own | Explain request → response; say what runs in the browser vs the server; read the browser Network tab | Phase A, all flows | 🔵 A2 (12-19): traced login in the Network tab; request = method/URL/headers/body, response = status/headers/body; a redirect is a new request. A3 (12-20): hop = request between boxes; JSON is text, objects are turned into text and back at each request; a `fetch` gets data, not HTML. Cold re-test in A3 check |
 | 2 | JavaScript/TypeScript core | Understand | Read modules, types, arrow functions, destructuring, callbacks, array methods, async/await and Promises | Phase A: one function traced value by value each session (A3–A5); A✓ checkpoint | 🔵 A3 (12-20): traced the search route value by value (`.map` with `({ … })`, `\|\|` vs `??`, `?.` + `??`, `.sort` comparator, `res.ok`, `res.json()`), checked against real data. Cold re-test in A3 check |
-| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🔵 A4 (12-22): predicted a re-render correctly; ordered the `setUserId` → `useCallback` → effect → `setShelf` chain. Cold re-test pending. A3: functions passed as props (`onSearch` = `handleSearch`) took two tries. 12-27: rebuilt components and state from scratch in the console (own `setCount`); effects and cleanup still to do |
+| 3 | React | Understand | Predict what triggers a re-render; explain state vs props vs effects; follow data down, actions up | Phase A flows 3–4 | 🔵 A4 (12-22): predicted a re-render correctly; ordered the `setUserId` → `useCallback` → effect → `setShelf` chain. Cold re-test pending. A3: functions passed as props (`onSearch` = `handleSearch`) took two tries. 12-27: rebuilt components and state from scratch in the console (own `setCount`); effects and cleanup still to do. 12-28: built effects and cleanup, wrote the `SearchBar` fix. 01-02 (guided): traced four flows; said who owns a state and which components run again; ordered an `async` function's lines against React's runs. Cold re-test next |
 | 4 | Next.js | Understand | Tell server code from client code (`"use client"`); explain routing, route handlers and the proxy | Phase A flows 1–2, Phase B | 🔵 A2 (12-19): file-based routing, `page.tsx` vs `route.ts`, `"use client"` = runs in browser (A4: and on the server for the first render), middleware `matcher`. A3: proved `/api` isn't covered by the matcher (incognito test). Cold re-test pending; server components (`app/page.tsx`/`layout.tsx`) explained 12-25, not yet tested |
 | 5 | Data and SQL/Postgres | Own | Model tables, write migrations, explain why the schema is shaped how it is | Phase A flow 3, Phase B | 🟢 history-table reasoning (12-12); 🟡 duplicated `user_id` (said "efficiency"; main reason is a self-contained RLS rule); ⬜ migrations |
-| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🟢 login trace narrated cold (2026-12-20). 🟡 the `Authorization` header carries the token to Supabase (missed twice 12-20; not named 12-22, then found in the Network tab; not named 12-25): re-test cold |
+| 6 | Authentication | Own | Trace magic link → callback → cookie → session → proxy check | Phase A flow 1 | 🟢 login trace narrated cold (2026-12-20). 🟡 the `Authorization` header carries the token to Supabase (missed twice 12-20; not named 12-22, then found in the Network tab; not named 12-25): re-test cold. 12-28: named the `Authorization` header cold. Left out `/auth/callback` and the cookies in the no-AI check: re-ask cold |
 | 7 | Authorisation (RLS) | Own | Write RLS policies and *prove* them with two test users | Phase B | 🔵 read the live policies 12-12; A2: RLS trusts the token, not the `user_id` filter; middleware protects pages, not data. A4 (12-22): knows `using` blocks the update; `auth.uid()` = the sender's ID needed correcting, and again 12-25, then used correctly with real values. Never proven with two users |
 | 8 | Secrets and input validation | Own | Say which keys are safe in the browser (`NEXT_PUBLIC_`) and which aren't; validate inputs with Zod | Phase A flow 2, Phase B | 🔵 learned `NEXT_PUBLIC_` rule and silent `undefined` 12-12. A3: Google key stays on the server, but anyone can *use* it through our open route (parking lot). Explained both cold 12-22 |
 | 9 | Git, deploys and environments | Own | Branch → PR → merge; trace `git push` → live app; separate dev/prod; roll back | Phase C | 🔵 first full branch → PR → merge → pull cycle 12-12; ⬜ deploys |
 | 10 | Testing and CI | Understand | Write one test that would catch a real break; explain what CI runs and why | Phase D | ⬜ |
 | 11 | Observability | Understand | Find out *why* something broke in production (error tracking, logs) | Phase D | ⬜ |
 | 12 | Mobile / PWA | Delegate → Understand | Make the app installable; know when native would be worth it | Phase G | ⬜ |
-| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session: review drills (section 5); specs from Phase B; Phase B checkpoint | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me). A3: proved a security claim with a test (incognito), not by reading |
+| 13 | Working with AI | Own | Write a spec; review a diff; debug before asking; spot plausible-but-wrong code | Every session: review drills (section 5); specs from Phase B; Phase B checkpoint | 🔵 A2: three sources: code (what I asked for), Network tab (what happened), library docs (what the library does for me). A3: proved a security claim with a test (incognito), not by reading. A4 (01-02): found the silent failure in `handleAdd` by reading it, when asked what the user sees on failure. Next: spot flaws without being told where to look |
 | 14 | Designing a new app | Own | Turn an idea into a spec, design the data model and security rules before code exists, and break the work into small checkable steps | Phase F (capstone); started in Phase B (security rules) | ⬜ |
 
 *Styling (Tailwind/CSS), config files and boilerplate are **Delegate** throughout.*
@@ -121,12 +121,24 @@ The syntax target is finite: the ~15 patterns WillBook uses (`const` and destruc
 | A5 | **Flow 4: Detail page and progress.** Dynamic route → fetches → insert → optimistic prepend. **Write:** a small change of my choosing in the detail page (with Claude reviewing, not writing). **Trace:** `handleProgressUpdate` in `app/shelf/[bookId]/page.tsx` with an example page number and note | 2, 3, 4 | I trace the flow and `handleProgressUpdate` cold |
 | A✓ | **Checkpoint (no AI):** draw the system diagram from memory; explain all four flows; trace an unseen WillBook function value by value; make one small change myself (e.g. show the date a book was added on its card) | 1–6 | All four done unaided |
 
+**How every flow ends (added 2027-01-02):** (1) I trace it cold; (2) a review drill on a change to that flow; (3) one design question: why is it built this way, and when would I choose another way? Tracing explains decisions someone else made; the design question is practice for making them myself, so Phase F isn't the first time.
+
+**Where to go deep (added 2027-01-02):** deep dives go where mistakes are costly or silent. Everything else stays light, so that A4's length doesn't become the norm.
+
+| Go deep | Why | Stay light |
+|---|---|---|
+| How data and state flow through the app | I can't judge code I can't follow | Styling |
+| Waiting and failure (`async`, errors) | These flaws don't show when everything works | Config and boilerplate |
+| Data model | Hard to change once real users have data | React's internals |
+| Login and RLS | A mistake exposes people's data | Memorising syntax |
+| Deploys and environments | A mistake breaks the app for everyone | |
+
 **Planned deep dives (added 2026-12-27):** short breaks from WillBook to build a core idea from scratch, then tie it back. These worked better for me than tracing code whose pieces I didn't know. Each one should end back in WillBook code; add others as gaps show up.
 
 | Deep dive | When | Why then |
 |---|---|---|
-| Functions, components, state, effects | A4 (effects and cleanup left) | The `SearchBar` fix depends on them |
-| How a page fits together: the component tree, what runs in what order, how it reaches the screen, and what changes in production | A4, straight after effects | I can explain single components, but not how `app/shelf/page.tsx` and its components become a working page |
+| ~~Functions, components, state, effects~~ | Done in A4 (12-28) | The `SearchBar` fix depends on them |
+| How a page fits together: the component tree, what runs in what order, how it reaches the screen, and what changes in production | Done in A4 (01-02), except what changes in production: cover in Phase C | I can explain single components, but not how `app/shelf/page.tsx` and its components become a working page |
 | `async`/`await` and Promises: what "waiting" means | Before A5 | The detail page is mostly fetches and inserts |
 | SQL for apps, not analytics: writing single rows, keys and constraints, RLS policies, migrations. Skip querying: I already know SQL from data warehouse work | Start of Phase B | The language is familiar, but an app's database has different jobs: many small writes, and rules about who can touch each row |
 | Git: what a commit, a branch and a merge are | Start of Phase C | Deploys and rollbacks depend on them |
@@ -176,7 +188,7 @@ A privacy page, account and data deletion, and recruiting users. **Checkpoint:**
 4. **Build or trace in small steps:** I predict before each step runs. No step is bigger than I can explain in the same session.
 5. **Try first:** when something breaks, I spend about 10 minutes debugging before asking Claude.
 6. **Prove it:** run the session's "done when" check.
-7. **Review drill (10 min, most sessions):** Claude shows me a small change that may or may not contain a planted flaw. I decide whether to accept it, and why, before Claude reveals the answer. Drills stay in chat and are never committed.
+7. **Review drill (10 min, every session):** Claude shows me a small change that may or may not contain a planted flaw. I decide whether to accept it, and why, before Claude reveals the answer. Drills stay in chat and are never committed.
 8. **Explain back:** I explain what we did; Claude corrects me.
 9. **Close (5 min):** update "Start here", the map statuses, and a Build Log entry in `PROJECT.md` if code changed.
 
@@ -221,4 +233,6 @@ Security-relevant changes (auth, RLS, API routes, secrets) also get a **fresh-se
 - **Search dropdown can reopen after pressing Enter (found in A4, 2026-12-28, from reading the code; not tested).** In `components/SearchBar.tsx`, `handleSubmit` closes the dropdown, but `value` hasn't changed, so no cleanup runs and the pending search isn't marked out of date. When its results arrive, `setOpen(true)` opens the dropdown over the search results. Low impact, cosmetic only. Good small fix for Osh to try alone, e.g. for the A✓ checkpoint.
 - **Discover can't tell which books are already saved (found in A4, 2026-12-22, from reading the code; not tested).** `Discover.tsx` checks `savedIsbns.has(book.isbn13)`, but `handleAddFromDiscover` in `app/shelf/page.tsx` never saves `isbn13`, and `migration.sql` has no such column (live database not checked). So a book added from Discover would never show as saved after the shelf reloads. Low impact while Discover is broken anyway (no NYT key). Decide in Phase E with the Discover tab: if it stays, add the column through a migration and save the value; if it goes, remove the `isbn13` code.
 - **A status change can look saved when no row was updated (found in A4, 2026-12-25, by tracing the code; not tested).** `handleStatusChange` in `app/shelf/page.tsx` treats an empty `error` as proof of a save, but an update that matches no rows (e.g. the book was already deleted, or RLS hid it) also returns an empty `error`. The screen then shows the new status until the page reloads. Low impact: a reload corrects it, and no one else's data is at risk. Fix in Phase B with the RLS work: ask Supabase to return the updated row (`.select()`) and only update the shelf if one came back.
+- **Adding a book can fail without telling the user (found by Osh in A4, 2027-01-02, by tracing the code; not tested).** In `app/shelf/page.tsx`, `handleAdd` and `handleAddFromDiscover` only act when there is no `error`. If the insert fails, the button goes from "Adding…" back to how it was and no message appears, so the user can't tell the book wasn't saved. Fix: show a toast on error, following the pattern in `handleStatusChange`. Osh writes the `handleAdd` fix (one to three lines; good for the A✓ checkpoint). Deal with `handleAddFromDiscover` in Phase E, when the Discover tab's future is decided.
+- **The shelf shows "First book incoming" while it's still loading (found in A4, 2027-01-02, by tracing the code; not tested).** `components/MyShelf.tsx` shows that message whenever `books` is empty, and `shelf` starts as `[]`, so someone with saved books briefly sees the message meant for new users. If loading fails, they keep seeing it. The code can't tell "still loading" or "failed" from "no books". Low impact. Decide before Phase E (real users): add a loading state.
 - **6 lint errors left over from earlier work** (3× setState-in-useEffect, 2× `any`, 1× unescaped apostrophe). They don't block the build. Good small "try it myself" exercises later.

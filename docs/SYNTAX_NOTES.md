@@ -16,8 +16,8 @@ Status key: ⬜ not met · 🟡 met or explained, not yet read cold · 🟢 read
 | 1 | `const` and destructuring | `const { googleBooksId } = await params;` | A3 | 🟡 v1 (Topic 2) |
 | 2 | `import` / `export` | `import { supabase } from "@/lib/supabase";` | all | 🟡 v1 (Topic 1) |
 | 3 | Arrow functions | `(b: Book) => b.google_books_id` | A3 | 🟡 met in A3 (`(v: any) =>`, `(a, b) =>`); wrote own in A4 (`openShop`, `setCount`), Topic 6 |
-| 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2; A3: a function passed as a prop (`onSearch={handleSearch}`); A4: `fn` vs `fn()`, and functions that return functions (guided), Topic 6 |
-| 5 | `async` / `await` and Promises · *why* | `const res = await fetch(url.toString());` | A3 | 🟡 roughly (re-test 12-12) |
+| 4 | Functions passed as values (callbacks) · *why* | `setAll(cookiesToSet) { … }`, `.then(({ data }) => …)` | A2, A4 | 🟡 met in A2; A3: a function passed as a prop (`onSearch={handleSearch}`); A4: `fn` vs `fn()`, and functions that return functions (guided), Topic 6. 01-02: traced `onStatusChange` and `onAdd` from `BookCard` up to `page.tsx` |
+| 5 | `async` / `await` and Promises · *why* | `const res = await fetch(url.toString());` | A3 | 🟡 roughly (re-test 12-12). A4 (01-02): ordered the lines of an `async` function around an `await` correctly, Topic 7 |
 | 6 | `fetch` → `res.ok` → `res.json()` | `app/api/books/search/route.ts` | A3 | 🟡 traced A3: `res` is a Response, `res.ok` = 200–299, `res.json()` parses JSON text |
 | 7 | Array methods `.map` / `.filter` / `.sort` | `(data.items ?? []).map((v) => ({ … }))` | A3, A4 | 🟡 traced A3: `.map` (like a list comprehension), `({ … })` returns an object, `.sort` comparator sign |
 | 8 | `?.` / `??` / `\|\|` | `v.volumeInfo.imageLinks?.thumbnail ?? null` | A3 | 🟡 traced A3: `"" \|\| x` gives x, `"" ?? x` gives `""`; `?.` + `??` together. Cold check 12-22: right answer, but started from `""`; a missing property is `undefined`. Re-test in A4 |
@@ -25,9 +25,9 @@ Status key: ⬜ not met · 🟡 met or explained, not yet read cold · 🟢 read
 | 10 | Spread · *why* (new object, not a changed one) | `{ ...b, status }` | A4 | 🟡 traced A4 with an example: copies every field, then sets `status`. Missed cold 12-25, then right on three new examples, including order (the later one wins) |
 | 11 | Type annotations and types | `const items: SearchResult[]`, `isbn is string` | all | 🟡 v1 (Topic 3) |
 | 12 | JSX `{…}`, `&&` and ternaries | `saved ? "Saved" : adding ? "Adding…" : "Add to Shelf"` (two ternaries chained, a combination to watch) | A4 | ⬜ |
-| 13 | `useState` · *why* (setting state triggers a redraw) | `const [userId, setUserId] = useState<string \| null>(null);` | A4 | 🟡 A4: setting state re-renders; `prev` form when the new state depends on the old. Re-render predicted correctly 12-22. 12-27: built own `setCount`, Topic 6 |
-| 14 | `useEffect` | `useEffect(() => { … }, []);` | A4 | 🟡 A4: runs after the first render, then when a value in its array changes; browser only. Cleanup not understood yet (12-27): next session |
-| 15 | Props | `<BookCard … shelfId={book.id} />` in `MyShelf.tsx` | A4 | 🟡 met in A3 (`onSearch`) |
+| 13 | `useState` · *why* (setting state triggers a redraw) | `const [userId, setUserId] = useState<string \| null>(null);` | A4 | 🟡 A4: setting state re-renders; `prev` form when the new state depends on the old. Re-render predicted correctly 12-22. 12-27: built own `setCount`, Topic 6. 01-02: a setter asks for a run, it doesn't do it straight away, Topic 7 |
+| 14 | `useEffect` | `useEffect(() => { … }, []);` | A4 | 🟡 A4: runs after the first render, then when a value in its array changes; browser only. Cleanup built from scratch and used in `SearchBar` (12-28). 01-02: every effect runs after the first run, whatever is in its list (missed, then explained), Topic 7 |
+| 15 | Props | `<BookCard … shelfId={book.id} />` in `MyShelf.tsx` | A4 | 🟡 met in A3 (`onSearch`). 01-02: the same prop name can hold a different function in each component (`onStatusChange`) |
 
 ---
 
@@ -318,3 +318,27 @@ const setCount = (newValue) => {
 - A variable **inside** a component starts fresh on every call, so it can't remember anything. `useState` keeps the value outside, in React.
 - The starting value in `useState("")` is only used the first time.
 - `innerHTML` is for this experiment only. React does this job in the app.
+
+---
+
+## Topic 7 — When React runs a component (A4)
+
+### A setter asks for a run; it doesn't interrupt
+```ts
+setSearching(true);          // leaves React a message: new value, please run
+const res = await fetch(…);  // sends the request, then pauses: React gets its turn here
+```
+JavaScript on the page runs one thing at a time. React gets its turn when the running code reaches `await` or finishes. Several setters before that turn lead to one run with all the new values. (The `setCount` in Topic 6 ran the component immediately; real React waits.)
+
+### Which components run again
+The component that owns the state, plus the ones below it whose tags are reached in this run's `return`. Not the ones above or beside it. With `condition && <X />`, a false condition means `X` doesn't run, and is removed if it was on the page.
+
+### `useCallback` makes a function, `useEffect` runs one
+```ts
+const loadShelf = useCallback(async () => { … }, [userId]);  // new function only when userId changes; runs nothing
+
+useEffect(() => {
+  loadShelf();                                               // this runs it
+}, [loadShelf]);                                             // after the first run, then whenever loadShelf changed
+```
+Running a component again doesn't fetch data again. Data is only fetched if something calls the function that fetches it.
