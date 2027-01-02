@@ -20,7 +20,7 @@
 2. Cold: why `app/page.tsx` has no `"use client"` (explained 12-25, not yet tested).
 3. Review drill on a small change to the shelf page.
 4. Design question: `handleAdd` fetches the whole shelf again, while `handleStatusChange` edits the list already in the browser. When would I choose each?
-5. Write Flow 3 in `HOW_IT_WORKS.md` in my own words. Remove the two temporary `console.log`s in `app/shelf/page.tsx` before committing that file, then open the A4 PR.
+5. Write Flow 3 in `HOW_IT_WORKS.md` in my own words. Then open the A4 PR.
 6. Then the `async`/`await` and Promises dive, before A5.
 
 **Open questions for Osh:** none.
